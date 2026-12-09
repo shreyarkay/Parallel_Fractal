@@ -7,6 +7,7 @@
     python tools/hpc.py bench            timing sweep -> results/bench.json, summary.csv
     python tools/hpc.py report           graphs, animation and results/report.html
     python tools/hpc.py all              everything above, then open the report
+    python tools/hpc.py dashboard        interactive dashboard in the browser
     python tools/hpc.py docs             copy key results to docs/images (used by README)
     python tools/hpc.py clean            delete build/ and results/
 
@@ -346,7 +347,8 @@ def report(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", nargs="?", default="all",
-                    choices=["check", "build", "render", "bench", "report", "all", "docs", "clean"])
+                    choices=["check", "build", "render", "bench", "report", "all", "dashboard", "docs", "clean"])
+    ap.add_argument("--port", type=int, default=8050, help="dashboard port (default 8050)")
     ap.add_argument("--preset", default="standard", choices=PRESETS)
     ap.add_argument("--threads", type=int, default=os.cpu_count(), help="max threads (default: all)")
     ap.add_argument("--no-mpi", action="store_true", help="skip MPI even if installed")
@@ -365,6 +367,10 @@ def main():
         bench(args, p, args.threads)
     elif args.command == "report":
         report(args)
+    elif args.command == "dashboard":
+        sys.path.insert(0, str(Path(__file__).parent))
+        import dashboard
+        dashboard.serve(port=args.port, open_browser=not args.no_open)
     elif args.command == "docs":
         sys.path.insert(0, str(Path(__file__).parent))
         import report as rep

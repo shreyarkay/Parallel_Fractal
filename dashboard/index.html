@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallel Fractal Generation</title>
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/vendor/plotly.min.js"></script>
+</head>
+<body>
+<header class="nav">
+  <div class="mark"><span class="glyph"><i></i><i></i><i></i><i></i></span>Parallel Fractals</div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="exec">Render</button>
+    <button class="tab" data-tab="analysis">Analysis<span class="dot" id="analysis-dot"></span></button>
+    <button class="tab" data-tab="syllabus">Course</button>
+  </nav>
+  <div class="cpu" id="cpu-chip"></div>
+</header>
+
+<!-- ================================================================ RENDER -->
+<main id="tab-exec" class="tab-page active">
+  <div class="stage">
+    <section class="viewer">
+      <div class="caption">
+        <div>
+          <h1 id="render-title">Rendering</h1>
+          <div class="sub" id="render-sub">&nbsp;</div>
+        </div>
+        <div class="layers" id="layer-seg">
+          <button data-layer="owner" class="active">Threads</button>
+          <button data-layer="fractal">Image</button>
+          <button data-layer="work">Cost</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="render-canvas" width="1280" height="720"></canvas>
+        <div class="overlay hidden" id="overlay"><div class="spinner"></div><div id="overlay-msg">Running</div></div>
+      </div>
+      <canvas id="lanes-canvas" height="120"></canvas>
+      <div class="replay-row">
+        <div class="timebar"><div id="time-fill"></div></div>
+        <span id="time-label">0.0 ms</span>
+        <button id="replay-btn" class="text-btn" disabled>Replay</button>
+        <button id="skip-btn" class="text-btn" disabled>Skip</button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="side-title">Threads <span id="threads-sub"></span></div>
+      <div id="thread-list" class="thread-list"></div>
+      <details class="log">
+        <summary>Scheduler log</summary>
+        <div id="events" class="events"></div>
+      </details>
+    </aside>
+  </div>
+
+  <div class="dock">
+    <div class="field"><span>Fractal</span><select id="fractal"></select></div>
+    <div class="field grow"><span>Strategy</span><div class="seg" id="strategy-seg"></div><select id="strategy" class="hidden"></select></div>
+    <div class="field threads"><span>Threads <b id="threads-val"></b></span><input id="threads" type="range" min="1" value="8"></div>
+    <details class="more">
+      <summary>Options</summary>
+      <div class="more-panel">
+        <label id="region-row">Region<select id="region"></select></label>
+        <div id="julia-row" class="pair hidden">
+          <label>c, real<input id="julia-re" type="number" step="0.01" value="-0.8"></label>
+          <label>c, imaginary<input id="julia-im" type="number" step="0.01" value="0.156"></label>
+        </div>
+        <label>Resolution<select id="resolution"></select></label>
+        <label>Max iterations<input id="max-iter" type="number" min="0" step="100" placeholder="default"></label>
+        <label id="chunk-row">Rows per chunk<input id="chunk" type="number" min="0" placeholder="default"></label>
+        <label>Replay length<select id="replay-speed">
+          <option value="real">Real time</option>
+          <option value="4">4 seconds</option>
+          <option value="8" selected>8 seconds</option>
+          <option value="15">15 seconds</option>
+        </select></label>
+      </div>
+    </details>
+    <button id="run" class="run">Run</button>
+  </div>
+  <p class="desc" id="strategy-desc"></p>
+</main>
+
+<!-- ============================================================== ANALYSIS -->
+<main id="tab-analysis" class="tab-page">
+  <div class="page">
+    <div id="analysis-empty" class="empty">
+      <h1>Nothing to analyse yet</h1>
+      <p>Finish a render and its numbers appear here.</p>
+    </div>
+    <div id="analysis-body" class="hidden">
+      <h1 class="headline" id="an-title">Run analysis</h1>
+      <div class="sub" id="an-sub"></div>
+      <div class="figures" id="kpis"></div>
+
+      <div class="charts">
+        <div class="chart-block"><h4 id="h-busy">Busy time per thread</h4>
+          <p>Milliseconds each thread spent computing; the dashed line is the whole run.</p><div id="ch-busy" class="chart"></div></div>
+        <div class="chart-block"><h4 id="h-share">Rows and work per thread</h4>
+          <p>Share of rows each thread took, against its share of the iterations.</p><div id="ch-share" class="chart"></div></div>
+        <div class="chart-block wide"><h4 id="h-rows">Cost of each row</h4>
+          <p>Iterations per image row, coloured by the thread that computed it.</p><div id="ch-rows" class="chart"></div></div>
+        <div class="chart-block"><h4>When each thread was computing</h4>
+          <p>Every bar is one row.</p><div id="ch-gantt" class="chart"></div></div>
+        <div class="chart-block"><h4 id="h-speed">Speed of each thread</h4>
+          <p id="ch-speed-sub">Million iterations per second while busy.</p><div id="ch-speed" class="chart"></div></div>
+      </div>
+
+      <section class="compare">
+        <div class="compare-head">
+          <div>
+            <h2 id="cmp-title">Compare every strategy</h2>
+            <p>All six strategies on 1, 2, 4 … N threads, plus a chunk-size sweep. Median of three runs each.</p>
+          </div>
+          <button id="compare-btn" class="run">Run comparison</button>
+        </div>
+        <div class="progress hidden" id="cmp-progress"><div id="cmp-fill"></div><span id="cmp-msg"></span></div>
+        <div class="charts" id="cmp-charts">
+          <div class="chart-block"><h4>Speedup</h4><p id="amdahl-note">Dashed line: ideal speedup.</p><div id="ch-speedup" class="chart"></div></div>
+          <div class="chart-block"><h4>Load imbalance</h4><p>Busiest thread ÷ average; 1.00 is perfect.</p><div id="ch-imb" class="chart"></div></div>
+          <div class="chart-block"><h4>Efficiency</h4><p>Speedup ÷ threads.</p><div id="ch-eff" class="chart"></div></div>
+          <div class="chart-block"><h4>Chunk size, dynamic</h4><p>Small chunks balance; big chunks act like static.</p><div id="ch-chunk" class="chart"></div></div>
+        </div>
+        <div id="cmp-table" class="table-wrap"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- ================================================================ COURSE -->
+<main id="tab-syllabus" class="tab-page">
+  <div class="page narrow">
+    <h1 class="headline">How the course shows up in this project</h1>
+    <p class="sub">MCE331TA High Performance Computing, unit by unit. <em>Measured</em> lines come from your latest run.</p>
+    <div id="syllabus"></div>
+  </div>
+</main>
+
+<div class="toast hidden" id="toast"><span id="toast-msg"></span><button id="toast-btn">View analysis</button></div>
+<script src="/assets/app.js"></script>
+</body>
+</html>

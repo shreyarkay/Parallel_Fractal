@@ -1,12 +1,13 @@
 # Parallel Fractal Generation & Dynamic Load Balancing
 
-A High Performance Computing project that renders the **Mandelbrot set** in parallel and
-compares **static** and **dynamic load balancing**. Besides timings it produces images that
-show *which thread computed which pixel*, a timeline of every thread, and speedup graphs.
+A High Performance Computing project that renders fractals in parallel and compares **static**
+and **dynamic load balancing**. Besides timings it shows *which thread computed which pixel*,
+a timeline of every thread, and speedup graphs, in an interactive dashboard and an HTML report.
 
-* **C++17 + OpenMP**: 6 scheduling strategies running on all CPU cores
+* **C++17 + OpenMP**: 6 scheduling strategies on all CPU cores, 5 fractal types
+* **Dashboard**: watch the threads work, then analyse the run (`run.bat dashboard`)
 * **MPI** *(optional)*: the same problem with separate processes (master–worker)
-* **Python**: one command builds, runs, benchmarks and creates an HTML report
+* **Python**: one command builds, runs, benchmarks and creates the report
 
 <p align="center"><img src="docs/images/animation.gif" width="850"></p>
 <p align="center"><i>Rendering replayed from real timings. Static (left): the middle threads are
@@ -32,13 +33,14 @@ cd Parallel_Fractal
 
 | Step | What it does |
 |---|---|
-| 1 | creates a Python virtual environment (`.venv`) with numpy, matplotlib and pillow |
+| 1 | creates a Python virtual environment (`.venv`) with numpy, matplotlib, pillow and plotly |
 | 2 | finds a C++ compiler with OpenMP. If none is installed, downloads a portable GCC (~264 MB) into `.tools` |
 | 3 | asks whether to install Microsoft MPI (optional) |
 | 4 | compiles the C++ programs into `build` |
 
 `run.bat` builds, renders the images, runs the benchmark (1–3 minutes) and opens
-`results\report.html` in the browser.
+`results\report.html` in the browser. `run.bat dashboard` opens the interactive dashboard
+(see [Dashboard](#2-dashboard)).
 
 ### Linux / WSL / macOS
 
@@ -72,7 +74,26 @@ with the CPU, timings and speedup tables of that run.
 
 ---
 
-## 2. Output
+## 2. Dashboard
+
+```powershell
+.\run.bat dashboard
+```
+
+Opens `http://127.0.0.1:8050` in the browser (local only; stop with Ctrl+C) and starts a first
+render straight away. It has three tabs:
+
+| Tab | What it shows |
+|---|---|
+| **Render** | Pick the fractal, the strategy and the number of threads in the bar under the image (resolution, iterations, chunk size and replay length are under *Options*), then press Run. The run is recorded at full speed and replayed slowly: the image fills in row by row in the colour of the thread that computed it. Below it, a lane per thread shows busy and idle time; beside it, each thread's current row and CPU core, and a log of which thread took which rows. |
+| **Analysis** | Appears when the run finishes. A one-line summary, then run time, speedup, efficiency, load imbalance, utilization and the Karp–Flatt serial fraction, and charts of busy time per thread, rows vs actual work, the cost of every row, the thread timeline and the speed of each thread. **Run comparison** measures every strategy on 1, 2, 4 … N threads plus a chunk-size sweep, and fits Amdahl's law to the results. |
+| **Course** | Each unit of the HPC syllabus, where it is used in the project, and the values measured in the latest run. |
+
+Fractal types: Mandelbrot (with three zoom regions), Julia, Burning Ship, Tricorn and Multibrot (z³).
+
+---
+
+## 3. Output
 
 Everything is written to `results/`:
 
@@ -87,13 +108,13 @@ Everything is written to `results/`:
 
 ### Example output
 
-| Fractal | Work per pixel (white = expensive) |
+| Fractal | Work per pixel (darker = more expensive) |
 |---|---|
 | ![](docs/images/fractal_full.png) | ![](docs/images/work_map.png) |
 | **Static scheduling** (colour = thread) | **Dynamic scheduling** (colour = thread) |
 | ![](docs/images/owner_static.png) | ![](docs/images/owner_dynamic.png) |
 
-The black inside of the set costs the most work. With static scheduling it falls on the few
+The dark inside of the set costs the most work. With static scheduling it falls on the few
 threads whose band crosses the middle. With dynamic scheduling it is shared by all threads.
 
 **Thread timeline**: coloured = computing, empty = idle, vertical line = finish time.
@@ -106,13 +127,14 @@ threads whose band crosses the middle. With dynamic scheduling it is shared by a
 
 ---
 
-## 3. How it works
+## 4. How it works
 
 ### The problem
 
 Each pixel is a complex number `c`. Starting from `z = 0`, the program repeats `z = z² + c`
 until `|z|` exceeds 2 (the point escapes and is coloured by speed) or the iteration limit is
-reached (the point is inside the set and coloured black).
+reached (the point is inside the set). The other fractal types change only this formula,
+for example `z³ + c` (Multibrot) or a fixed `c` with `z` starting at the pixel (Julia).
 
 All pixels are independent, so the work parallelises easily. However, **the cost per pixel
 varies from 1 to the iteration limit** and is only known after computing it. Splitting the
@@ -128,24 +150,26 @@ One image row is one unit of work. The strategies differ only in how rows are as
 | `cyclic` | static | rows dealt round-robin (row *i* → thread *i mod T*) |
 | `dynamic` | dynamic | a free thread takes the next 4 rows (OpenMP `schedule(dynamic)`) |
 | `guided` | dynamic | like dynamic, but chunks start large and shrink |
-| `queue` | dynamic | hand-written version of dynamic: a shared atomic counter |
-| `steal` | dynamic | each thread owns a block; an idle thread steals half of another thread's remaining rows |
+| `queue` | dynamic | hand-written version of dynamic: a shared counter advanced with `#pragma omp atomic capture` |
+| `steal` | dynamic | each thread owns a block guarded by an `omp_lock_t`; an idle thread steals half of another thread's remaining rows |
 
 ```cpp
-// OpenMP versions share one loop; only the schedule changes
-#pragma omp parallel for schedule(runtime)
-for (int y = 0; y < H; ++y) compute_row(y);
+// The built-in strategies share one work-sharing loop; only the schedule changes
+omp_set_schedule(kind, chunk);
+#pragma omp parallel for schedule(runtime) default(none) shared(task) reduction(+ : total)
+for (int y = 0; y < H; ++y) total += task(y, omp_get_thread_num());
 ```
 
 ### What is measured
 
-The program records the thread, start time and end time of every row.
+The program records the thread, CPU core, start time and end time of every row.
 
 | Metric | Formula | Meaning |
 |---|---|---|
 | Speedup | serial time ÷ parallel time | how much faster than one thread |
 | Efficiency | speedup ÷ threads | how well the threads are used (100% = ideal) |
 | Imbalance | busiest thread time ÷ average thread time | 1.00 = perfectly balanced |
+| Serial fraction | Karp–Flatt: (1/S − 1/p) ÷ (1 − 1/p) | the non-parallel share implied by Amdahl's law |
 
 Each test runs once untimed (warm-up) and then three times, and the median is reported.
 
@@ -170,17 +194,31 @@ Install it with `setup.bat -WithMPI` on Windows (then open a new terminal and ru
 again) or with `sudo apt install libopenmpi-dev openmpi-bin` on
 Linux. `run` then includes MPI results automatically.
 
+### Course mapping (MCE331TA)
+
+| Unit | Where it appears in the project |
+|---|---|
+| I. Computer design | speedup, efficiency, Amdahl's law fit and Karp–Flatt metric; power throttling and clock boost handled for stable timing; the `z → z² + c` loop as a chain of data (RAW) hazards |
+| II. Multiprocessors | shared-memory threads writing one image; per-thread data aligned to 64-byte cache lines to avoid false sharing; scaling beyond physical cores (SMT); P-core / E-core behaviour from the recorded CPU of every row |
+| III. Parallel algorithms & OpenMP | row-wise data decomposition; static, cyclic, centralised dynamic and distributed (stealing) mapping; chunk size vs overhead; `parallel for`, `schedule`, `default(none)`, `shared`, `firstprivate`, `reduction`, `atomic`, locks, runtime routines |
+| IV. MPI | master–worker with point-to-point messages; static decomposition gathered on rank 0 |
+| V. GPU | design discussion: one CUDA thread per pixel, warps diverge on uneven pixels (the same imbalance at warp level) |
+
+The dashboard's **Course** tab shows the same table with values from the latest run.
+
 ---
 
-## 4. Project structure
+## 5. Project structure
 
 ```
 src/
-  common.hpp          Mandelbrot kernel, timing records, PNG image output
+  common.hpp          fractal kernels, timing records, PNG image output
   fractal_omp.cpp     OpenMP program: all strategies
   fractal_mpi.cpp     MPI program: static, cyclic, master-worker
+dashboard/            web dashboard (HTML, CSS, JavaScript)
 tools/
-  hpc.py              build / render / bench / report (run.bat calls this)
+  hpc.py              build / render / bench / report / dashboard (run.bat calls this)
+  dashboard.py        local server for the dashboard
   report.py           graphs, animation, report.html, docs export
 setup.bat, setup.sh   one-time setup
 run.bat, run.sh       run the project
@@ -191,11 +229,12 @@ docs/                 images and results shown in this README
 Created when you run setup and the project, and not stored in git: `.venv/`, `.tools/`,
 `build/`, `results/`.
 
-## 5. Commands
+## 6. Commands
 
 | Command | What it does |
 |---|---|
 | `run.bat` | everything: build, images, benchmark, report |
+| `run.bat dashboard` | interactive dashboard in the browser |
 | `run.bat --preset quick` | small fast run (~10 s) for testing |
 | `run.bat --preset large` | 4K image, more work, clearer differences (~10 min) |
 | `run.bat render` | images only |
@@ -206,10 +245,10 @@ Created when you run setup and the project, and not stored in git: `.venv/`, `.t
 | `run.bat clean` | delete `build/` and `results/` |
 
 On Linux and macOS, use `./run.sh` with the same arguments. The program can also be run directly, for example
-`build\fractal_omp.exe --strategy dynamic --threads 8 --region seahorse --image out`
+`build\fractal_omp.exe --fractal julia --strategy dynamic --threads 8 --image out`
 (see `--help`).
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 | Problem | Fix |
 |---|---|

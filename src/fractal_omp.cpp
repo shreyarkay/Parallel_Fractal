@@ -1,15 +1,19 @@
-// fractal_omp.cpp - shared-memory parallel Mandelbrot with OpenMP.
+// fractal_omp.cpp - shared-memory parallel fractal rendering with OpenMP.
 //
-// One image row is one unit of work. Strategies:
+// One image row is one unit of work (data decomposition, Unit III). Strategies
+// map rows to threads in different ways (mapping techniques for load balancing):
 //   serial   one thread, the baseline for speedup
-//   static   OpenMP schedule(static): one contiguous block of rows per thread
-//   cyclic   OpenMP schedule(static, chunk): rows dealt round-robin
-//   dynamic  OpenMP schedule(dynamic, chunk): idle threads grab the next chunk
-//   guided   OpenMP schedule(guided, chunk): chunks start big and shrink
-//   queue    hand-written shared work queue (atomic counter) - what "dynamic" does inside
-//   steal    hand-written work stealing: each thread owns a block of rows; when it
-//            runs out it steals half of the remaining rows of another thread
+//   static   schedule(static): one contiguous block of rows per thread
+//   cyclic   schedule(static, chunk): rows dealt round-robin
+//   dynamic  schedule(dynamic, chunk): idle threads grab the next chunk
+//   guided   schedule(guided, chunk): chunks start big and shrink
+//   queue    hand-written centralised work queue: "#pragma omp atomic capture"
+//   steal    hand-written distributed work stealing: per-thread ranges guarded by
+//            OpenMP locks (omp_lock_t); idle threads steal half of a victim's rows
 //
+// OpenMP features used: parallel / for work-sharing, schedule(runtime) with
+// omp_set_schedule, reduction, default(none) + shared/firstprivate data scoping,
+// atomic, locks, and runtime routines (omp_get_wtime, omp_get_thread_num, ...).
 // Every run prints one JSON line with the wall time and per-thread busy time.
 #if defined(_WIN32) && !defined(_WIN32_WINNT)
 #define _WIN32_WINNT 0x0A00  // Windows 10+ API (power throttling control)
@@ -18,12 +22,6 @@
 
 #include <omp.h>
 
-#ifdef _WIN32
-#include <windows.h>
-#endif
-
-#include <atomic>
-#include <mutex>
 #include <random>
 
 using namespace frac;
@@ -34,107 +32,134 @@ static int default_chunk(const std::string& s) {
     return 0;  // serial / static: not used
 }
 
+// Computes one row and records who computed it, where, and when.
+struct RowTask {
+    const View& v;
+    std::vector<float>& mu;
+    std::vector<RowRecord>& rows;
+    double t0;
+    uint64_t operator()(int y, int tid) const {
+        RowRecord rec;
+        rec.worker = tid;
+        rec.cpu = current_cpu();
+        rec.start = omp_get_wtime() - t0;
+        rec.iters = compute_row(v, y, &mu[(size_t)y * v.W]);
+        rec.end = omp_get_wtime() - t0;
+        rows[y] = rec;  // each row is written by exactly one thread
+        return rec.iters;
+    }
+};
+
 static RunResult run(const View& v, const std::string& strategy, int threads, int chunk,
                      std::vector<float>& mu) {
     RunResult res;
     res.rows.assign(v.H, RowRecord{});
     res.workers = strategy == "serial" ? 1 : threads;
-    double t0 = 0;
-
-    auto do_row = [&](int y, int tid) {
-        double a = omp_get_wtime();
-        uint64_t it = compute_row(v, y, &mu[(size_t)y * v.W]);
-        double b = omp_get_wtime();
-        res.rows[y] = {tid, a - t0, b - t0, it};
-    };
+    const int H = v.H;
+    double t0 = omp_get_wtime();
 
     if (strategy == "serial") {
-        t0 = omp_get_wtime();
-        for (int y = 0; y < v.H; ++y) do_row(y, 0);
+        RowTask task{v, mu, res.rows, t0 = omp_get_wtime()};
+        for (int y = 0; y < H; ++y) task(y, 0);
 
     } else if (strategy == "static" || strategy == "cyclic" || strategy == "dynamic" ||
                strategy == "guided") {
+        // Work-sharing loop. The schedule is chosen at run time, so one loop
+        // serves all four built-in strategies.
         omp_sched_t kind = strategy == "dynamic" ? omp_sched_dynamic
                          : strategy == "guided"  ? omp_sched_guided
                                                  : omp_sched_static;
         omp_set_schedule(kind, strategy == "static" ? 0 : chunk);
+        unsigned long long total = 0;
         t0 = omp_get_wtime();
-#pragma omp parallel for schedule(runtime) num_threads(threads)
-        for (int y = 0; y < v.H; ++y) do_row(y, omp_get_thread_num());
+        const RowTask task{v, mu, res.rows, t0};
+#pragma omp parallel for schedule(runtime) num_threads(threads) default(none) \
+    shared(task) firstprivate(H) reduction(+ : total)
+        for (int y = 0; y < H; ++y) total += task(y, omp_get_thread_num());
+        res.reduced_iters = total;
 
     } else if (strategy == "queue") {
-        std::atomic<int> next{0};
+        // Centralised dynamic mapping: one shared counter, advanced atomically.
+        int next = 0;
         t0 = omp_get_wtime();
-#pragma omp parallel num_threads(threads)
+        const RowTask task{v, mu, res.rows, t0};
+#pragma omp parallel num_threads(threads) default(none) shared(next, task) firstprivate(H, chunk)
         {
-            int tid = omp_get_thread_num();
+            const int tid = omp_get_thread_num();
             for (;;) {
-                int start = next.fetch_add(chunk);
-                if (start >= v.H) break;
-                int end = std::min(start + chunk, v.H);
-                for (int y = start; y < end; ++y) do_row(y, tid);
+                int start;
+#pragma omp atomic capture
+                { start = next; next += chunk; }
+                if (start >= H) break;
+                const int end = std::min(start + chunk, H);
+                for (int y = start; y < end; ++y) task(y, tid);
             }
         }
 
     } else if (strategy == "steal") {
-        struct alignas(64) Range {  // one per thread, own cache line
-            std::mutex m;
+        // Distributed dynamic mapping: each thread owns a range of rows, padded to
+        // its own cache line (avoids false sharing between neighbouring locks).
+        struct alignas(64) Range {
+            omp_lock_t lock;
             int lo = 0, hi = 0;
         };
         std::vector<Range> q(threads);
         for (int i = 0; i < threads; ++i) {
-            q[i].lo = (int)((long long)v.H * i / threads);
-            q[i].hi = (int)((long long)v.H * (i + 1) / threads);
+            omp_init_lock(&q[i].lock);
+            q[i].lo = (int)((long long)H * i / threads);
+            q[i].hi = (int)((long long)H * (i + 1) / threads);
         }
-        std::atomic<long long> steals{0};
+        long long steals = 0;
         t0 = omp_get_wtime();
-#pragma omp parallel num_threads(threads)
+        const RowTask task{v, mu, res.rows, t0};
+#pragma omp parallel num_threads(threads) default(none) shared(q, steals, task) \
+    firstprivate(threads, chunk)
         {
-            int me = omp_get_thread_num();
+            const int me = omp_get_thread_num();
             std::mt19937 rng(1234u + 7919u * (unsigned)me);
             for (;;) {
                 int start = -1, end = -1;
-                {   // take the next chunk from the front of my own range
-                    std::lock_guard<std::mutex> g(q[me].m);
-                    if (q[me].lo < q[me].hi) {
-                        start = q[me].lo;
-                        end = std::min(start + chunk, q[me].hi);
-                        q[me].lo = end;
-                    }
+                omp_set_lock(&q[me].lock);  // take the next chunk from my own range
+                if (q[me].lo < q[me].hi) {
+                    start = q[me].lo;
+                    end = std::min(start + chunk, q[me].hi);
+                    q[me].lo = end;
                 }
+                omp_unset_lock(&q[me].lock);
                 if (start >= 0) {
-                    for (int y = start; y < end; ++y) do_row(y, me);
+                    for (int y = start; y < end; ++y) task(y, me);
                     continue;
                 }
                 // my range is empty: steal the back half of a victim's range
                 bool stolen = false;
-                int first = (int)(rng() % (unsigned)threads);
+                const int first = (int)(rng() % (unsigned)threads);
                 for (int k = 0; k < threads && !stolen; ++k) {
-                    int victim = (first + k) % threads;
+                    const int victim = (first + k) % threads;
                     if (victim == me) continue;
                     int lo = 0, hi = 0;
-                    {
-                        std::lock_guard<std::mutex> g(q[victim].m);
-                        int left = q[victim].hi - q[victim].lo;
-                        if (left > 0) {
-                            int take = (left + 1) / 2;
-                            hi = q[victim].hi;
-                            lo = hi - take;
-                            q[victim].hi = lo;
-                        }
+                    omp_set_lock(&q[victim].lock);
+                    const int left = q[victim].hi - q[victim].lo;
+                    if (left > 0) {
+                        hi = q[victim].hi;
+                        lo = hi - (left + 1) / 2;
+                        q[victim].hi = lo;
                     }
+                    omp_unset_lock(&q[victim].lock);
                     if (hi > lo) {
-                        std::lock_guard<std::mutex> g(q[me].m);
+                        omp_set_lock(&q[me].lock);
                         q[me].lo = lo;
                         q[me].hi = hi;
+                        omp_unset_lock(&q[me].lock);
                         stolen = true;
-                        steals.fetch_add(1);
+#pragma omp atomic
+                        steals++;
                     }
                 }
                 if (!stolen) break;  // nothing left anywhere
             }
         }
-        res.steals = steals.load();
+        for (Range& r : q) omp_destroy_lock(&r.lock);
+        res.steals = steals;
 
     } else {
         throw std::runtime_error("unknown strategy: " + strategy);
