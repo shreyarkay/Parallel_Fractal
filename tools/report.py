@@ -405,7 +405,50 @@ def export_docs(results, docs):
             x += t.width + gap
         sheet.save(docs / "owner_zoom.png", optimize=True)
         copied.append("owner_zoom.png")
+    write_results_md(results, docs.parent / "RESULTS.md")
     return copied
+
+
+def write_results_md(results, path):
+    """Writes docs/RESULTS.md: machine, settings and the results table of the last benchmark."""
+    bench_file = Path(results) / "bench.json"
+    if not bench_file.exists():
+        return
+    bench = json.loads(bench_file.read_text())
+    m, runs = bench["meta"], bench["runs"]
+    serial = m["serial_wall"]
+    tmax = max(r["workers"] for r in runs if r["experiment"] == "scaling")
+    best = sorted((r for r in runs if r["experiment"] == "scaling" and r["workers"] == tmax
+                   and r["strategy"] != "serial"), key=lambda r: r["wall"], reverse=True)
+    lines = [
+        "# Results", "",
+        f"* **CPU:** {m['cpu']} ({m['hw_threads']} hardware threads)",
+        f"* **OS:** {m['os']}",
+        f"* **Settings:** {m['width']}x{m['height']} pixels, max {m['max_iter']} iterations, "
+        f"median of {m['repeat']} runs (preset `{m['preset']}`), {m['date'][:10]}", "",
+        f"## All strategies at {tmax} threads", "",
+        "| Strategy | Time (s) | Speedup | Efficiency | Imbalance |",
+        "|---|---:|---:|---:|---:|",
+        f"| serial (1 thread) | {serial:.3f} | 1.00x | 100% | - |"]
+    for r in best:
+        sp = serial / r["wall"]
+        lines.append(f"| {r['strategy']} | {r['wall']:.3f} | {sp:.2f}x | {sp / r['workers'] * 100:.0f}% "
+                     f"| {r['imbalance']:.2f} |")
+    lines += ["", "Imbalance = busiest thread time / average thread time (1.00 = perfect).", "",
+              "## Speedup by thread count", "",
+              "| Strategy | " + " | ".join(str(t) for t in sorted({r['workers'] for r in runs
+                                                                   if r['experiment'] == 'scaling'})) + " |"]
+    counts = sorted({r["workers"] for r in runs if r["experiment"] == "scaling"})
+    lines.append("|---|" + "---:|" * len(counts))
+    for s in ("static", "cyclic", "dynamic", "guided", "queue", "steal"):
+        by_t = {r["workers"]: serial / r["wall"] for r in runs
+                if r["experiment"] == "scaling" and r["strategy"] == s}
+        if by_t:
+            lines.append(f"| {s} | " + " | ".join(f"{by_t[t]:.2f}x" if t in by_t else "-" for t in counts) + " |")
+    lines += ["", "## Graphs", "", "![](images/timeline.png)", "", "![](images/per_thread.png)", "",
+              "![](images/speedup.png)", "", "![](images/imbalance.png)", "", "![](images/chunk.png)", "",
+              "Raw data: `results/summary.csv` and `results/bench.json` after a run.", ""]
+    Path(path).write_text("\n".join(lines), encoding="utf-8")
 
 
 if __name__ == "__main__":
