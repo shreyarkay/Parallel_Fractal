@@ -48,6 +48,14 @@ sudo apt install -y g++ python3-venv      # macOS: brew install gcc
 ./run.sh
 ```
 
+### Google Colab
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/shreyarkay/Parallel_Fractal/blob/main/Parallel_Fractal_Colab.ipynb)
+
+The notebook `Parallel_Fractal_Colab.ipynb` runs the same pipeline in the browser with no local
+installation. Colab machines usually have only 2 CPU cores, so use it to try the project; use a
+multi-core machine for scaling results.
+
 ### Saving your results to the repo
 
 After a run on your own machine:
@@ -176,6 +184,7 @@ tools/
   report.py           graphs, animation, report.html, docs export
 setup.bat, setup.sh   one-time setup
 run.bat, run.sh       run the project
+Parallel_Fractal_Colab.ipynb   Google Colab notebook
 docs/                 images and results shown in this README
 ```
 
