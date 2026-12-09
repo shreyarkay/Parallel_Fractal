@@ -13,6 +13,10 @@ a timeline of every thread, and speedup graphs, in an interactive dashboard and 
 <p align="center"><i>Rendering replayed from real timings. Static (left): the middle threads are
 still working while the others sit idle. Dynamic (right): all threads finish together.</i></p>
 
+<p align="center"><img src="docs/images/dashboard_render.png" width="850"></p>
+<p align="center"><i>The dashboard during a static run: rows are coloured by the thread that computed
+them, and the lanes below show threads going idle.</i></p>
+
 ---
 
 ## 1. Setup and run
@@ -81,14 +85,17 @@ with the CPU, timings and speedup tables of that run.
 ```
 
 Opens `http://127.0.0.1:8050` in the browser (local only; stop with Ctrl+C) and starts a first
-render straight away. It has three tabs:
+render straight away. It has two tabs, **Render** (shown above) and **Analysis**:
+
+<p align="center"><img src="docs/images/dashboard_analysis.png" width="850"></p>
+<p align="center"><img src="docs/images/dashboard_compare.png" width="850"></p>
+<p align="center"><i>Analysis of a dynamic run, and the comparison of all strategies on 1 to 16 threads.</i></p>
+
 
 | Tab | What it shows |
 |---|---|
 | **Render** | Pick the fractal, the strategy and the number of threads in the bar under the image (resolution, iterations, chunk size and replay length are under *Options*), then press Run. The run is recorded at full speed and replayed slowly: the image fills in row by row in the colour of the thread that computed it. Below it, a lane per thread shows busy and idle time; beside it, each thread's current row and CPU core, and a log of which thread took which rows. |
 | **Analysis** | Appears when the run finishes. A one-line summary, then run time, speedup, efficiency, load imbalance, utilization and the Karp–Flatt serial fraction, and charts of busy time per thread, rows vs actual work, the cost of every row, the thread timeline and the speed of each thread. **Run comparison** measures every strategy on 1, 2, 4 … N threads plus a chunk-size sweep, and fits Amdahl's law to the results. |
-| **Course** | Each unit of the HPC syllabus, where it is used in the project, and the values measured in the latest run. |
-
 Fractal types: Mandelbrot (with three zoom regions), Julia, Burning Ship, Tricorn and Multibrot (z³).
 
 ---
@@ -204,7 +211,7 @@ Linux. `run` then includes MPI results automatically.
 | IV. MPI | master–worker with point-to-point messages; static decomposition gathered on rank 0 |
 | V. GPU | design discussion: one CUDA thread per pixel, warps diverge on uneven pixels (the same imbalance at warp level) |
 
-The dashboard's **Course** tab shows the same table with values from the latest run.
+Topic-by-topic detail: [docs/COURSE_MAPPING.md](docs/COURSE_MAPPING.md).
 
 ---
 

@@ -2,7 +2,6 @@
 // Parallel Fractal Generation dashboard.
 // Execution tab: replays a recorded run row by row (who computed what, when).
 // Analysis tab: charts of the finished run + strategy comparison.
-// Course mapping tab: syllabus units with evidence from the latest results.
 
 // Same order as worker_colour() in src/common.hpp
 const COLORS = [
@@ -91,7 +90,6 @@ async function init() {
     if (w !== lanesW && S.run && S.replay) { lanesW = w; drawLanes(S.replay.t); }
   });
   lanesRO.observe($("#lanes-canvas"));
-  renderSyllabus();
   drawEmptyCanvas();
   runRender({ quiet: true });  // open with a live run instead of an empty screen
 }
@@ -459,7 +457,6 @@ function renderAnalysis() {
     : "Million iterations per second while busy. Lower bars shared a physical core with another thread.";
 
   $("#compare-btn").textContent = S.compare && sameSettings(S.compare.config, cfg) ? "Run comparison again" : "Run comparison";
-  renderSyllabus();
 }
 
 function sameSettings(a, b) {
@@ -482,7 +479,6 @@ async function runCompare() {
     S.compare = result;
     drawCompare(result);
     $("#cmp-msg").textContent = "Comparison complete";
-    renderSyllabus();
   } catch (e) {
     $("#cmp-msg").textContent = `Error: ${e.message}`;
   } finally {
@@ -542,105 +538,6 @@ function drawCompare(res) {
       ${atMax.map((r, i) => { const s = res.serial / r.wall; return `<tr class="${i === 0 ? "best" : ""}"><td>${r.strategy}</td><td>${fmtS(r.wall)}</td>
         <td>${s.toFixed(2)}×</td><td>${((s / r.workers) * 100).toFixed(0)}%</td><td>${r.imbalance.toFixed(2)}</td><td>${(r.utilization * 100).toFixed(0)}%</td></tr>`; }).join("")}</table>`;
   }
-}
-
-// --------------------------------------------------------------- syllabus --
-function evidence() {
-  const ev = {}, run = S.run, cmp = S.compare, cpu = S.info ? S.info.cpu : null;
-  if (cpu) ev.cpu = `${cpu.name}: ${cpu.physical || "?"} cores, ${cpu.logical} hardware threads${cpu.hybrid ? `, ${cpu.p_logical} P + ${cpu.e_logical} E logical CPUs` : ""}`;
-  if (run) {
-    const s = run.serial / run.summary.wall, r = run.rows;
-    ev.speedup = `Last run: ${run.config.strategy} on ${run.W} threads, speedup ${s.toFixed(2)}×, efficiency ${((s / run.W) * 100).toFixed(0)}%, Karp–Flatt serial fraction ${karpFlatt(s, run.W).toFixed(3)}`;
-    ev.tasks = `${run.n} tasks (rows); cheapest ${Math.min(...r.iters)} iterations, most expensive ${fmtN(Math.max(...r.iters))}`;
-    ev.imbalance = `Last run imbalance ${run.summary.imbalance.toFixed(2)} (${run.config.strategy})`;
-    ev.reduction = run.summary.reduced_iters
-      ? `reduction(+) total ${fmtN(run.summary.reduced_iters)} = per-row sum ${fmtN(run.summary.total_iters)}`
-      : `Run static, cyclic, dynamic or guided to see the reduction result`;
-    const cpus = new Set(r.cpu.filter((c) => c >= 0));
-    ev.placement = `Last run used ${cpus.size} different logical CPUs for ${run.W} threads`;
-    if (run.config.strategy === "steal") ev.steal = `Last run: ${run.summary.steals} successful steals`;
-  }
-  if (cmp) {
-    const sc = cmp.runs.filter((x) => x.experiment === "scaling"), maxT = Math.max(...sc.map((x) => x.workers));
-    const at = (s) => sc.find((x) => x.strategy === s && x.workers === maxT);
-    const st = at("static"), dy = at("dynamic"), q = at("queue"), stl = at("steal");
-    if (st && dy) ev.mapping = `At ${maxT} threads: static ${(cmp.serial / st.wall).toFixed(2)}× (imbalance ${st.imbalance.toFixed(2)}) vs dynamic ${(cmp.serial / dy.wall).toFixed(2)}× (imbalance ${dy.imbalance.toFixed(2)})`;
-    if (q && stl) ev.queue = `queue ${(cmp.serial / q.wall).toFixed(2)}×, steal ${(cmp.serial / stl.wall).toFixed(2)}× at ${maxT} threads`;
-    const ch = cmp.runs.filter((x) => x.experiment === "chunk").sort((a, b) => a.wall - b.wall);
-    if (ch.length) { const worst = ch[ch.length - 1]; ev.chunk = `Best chunk ${ch[0].chunk} rows (${fmtS(ch[0].wall)}); worst ${worst.chunk} rows (${fmtS(worst.wall)}, imbalance ${worst.imbalance.toFixed(2)})`; }
-    if (cmp.amdahl !== undefined) ev.amdahl = `Amdahl fit to dynamic: serial fraction f = ${(cmp.amdahl * 100).toFixed(1)}%, maximum speedup 1/f ≈ ${cmp.amdahl > 0 ? (1 / cmp.amdahl).toFixed(0) : "∞"}×`;
-    const dynPts = sc.filter((x) => x.strategy === "dynamic").sort((a, b) => a.workers - b.workers);
-    if (cpu && cpu.physical && dynPts.length > 1) {
-      const atP = dynPts.filter((x) => x.workers <= cpu.physical).pop(), atL = dynPts[dynPts.length - 1];
-      if (atP && atL && atL.workers > atP.workers) ev.smt = `dynamic: ${(cmp.serial / atP.wall).toFixed(2)}× at ${atP.workers} threads → ${(cmp.serial / atL.wall).toFixed(2)}× at ${atL.workers} threads (extra threads share physical cores)`;
-    }
-  }
-  return ev;
-}
-
-const SYLLABUS = [
-  { unit: "Unit I", title: "Fundamentals of computer design", items: [
-    { c: "Quantitative principles: speedup and Amdahl's law", impl: true,
-      w: "Speedup, efficiency and the Karp–Flatt serial fraction are computed for every run; the comparison fits Amdahl's law to the measured speedups.", e: ["speedup", "amdahl"] },
-    { c: "Classes of computers", impl: true,
-      w: "Runs on a multicore laptop CPU: a small symmetric shared-memory multiprocessor.", e: ["cpu"] },
-    { c: "Trends in power", impl: true,
-      w: "Laptop CPUs change clock speed with power and temperature, and Windows may throttle background programs (EcoQoS). The engine opts out of power throttling and does a warm-up run so measurements are stable." },
-    { c: "Pipelining and hazards", impl: false,
-      w: "Each pixel's loop z → z² + c is a chain of read-after-write data hazards: step n+1 needs the result of step n. Parallelism therefore comes from independent pixels, not from inside one pixel." },
-  ] },
-  { unit: "Unit II", title: "Multiprocessors and thread-level parallelism", items: [
-    { c: "Symmetric shared-memory architecture", impl: true,
-      w: "All OpenMP threads write into one shared image buffer; no data is copied between threads.", e: ["placement"] },
-    { c: "Cache coherence and false sharing", impl: true,
-      w: "Work-stealing ranges are aligned to 64-byte cache lines (alignas(64)) so locks of different threads never share a line. Each row is a separate block of memory, so threads write to different cache lines." },
-    { c: "Performance of SMP: cores vs hardware threads", impl: true,
-      w: "Speedup grows almost linearly up to the number of physical cores, then more slowly, because two hardware threads (SMT) share one core.", e: ["smt"] },
-    { c: "Heterogeneous cores (P-cores and E-cores)", impl: true,
-      w: "The logical CPU of every row is recorded. On hybrid CPUs the Analysis tab shows throughput per thread and core type; static scheduling cannot adapt to slower cores, dynamic scheduling can.", e: ["cpu"] },
-  ] },
-  { unit: "Unit III", title: "Parallel algorithm design and OpenMP", items: [
-    { c: "Decomposition and task characteristics", impl: true,
-      w: "Data decomposition: one image row is one task. Tasks are independent, but their sizes vary widely and are unknown in advance.", e: ["tasks"] },
-    { c: "Mapping techniques for load balancing", impl: true,
-      w: "Static block and cyclic mapping; dynamic mapping with a centralised queue (schedule(dynamic), atomic counter) and a distributed scheme (work stealing).", e: ["mapping", "imbalance"] },
-    { c: "Containing interaction overheads", impl: true,
-      w: "Chunk size trades scheduling overhead against balance; work stealing only interacts when a thread runs out of work.", e: ["chunk", "steal"] },
-    { c: "OpenMP work-sharing and runtime routines", impl: true,
-      w: "#pragma omp parallel for with schedule(runtime) + omp_set_schedule, omp_get_wtime, omp_get_thread_num, omp_get_max_threads, omp_set_dynamic." },
-    { c: "OpenMP data scoping", impl: true,
-      w: "default(none) with explicit shared(...) and firstprivate(...) clauses, and reduction(+ : total) for the iteration count.", e: ["reduction"] },
-    { c: "OpenMP synchronization", impl: true,
-      w: "#pragma omp atomic capture for the shared work counter, #pragma omp atomic for the steal counter, and omp_lock_t locks around each thread's work range.", e: ["queue"] },
-  ] },
-  { unit: "Unit IV", title: "Message passing (MPI)", items: [
-    { c: "Message-passing master–worker", impl: true,
-      w: "src/fractal_mpi.cpp: rank 0 hands out chunks of rows; workers return results with MPI_Send/MPI_Recv and receive the next chunk (MPI_ANY_SOURCE, tags for work and stop). Optional: requires an MPI installation." },
-    { c: "Static decomposition with result gathering", impl: true,
-      w: "Static and cyclic MPI modes: every rank computes its own rows and the results are collected on rank 0 (MPI_Probe + MPI_Get_count for variable-size messages)." },
-  ] },
-  { unit: "Unit V", title: "GPU programming", items: [
-    { c: "CUDA threads, blocks and grids", impl: false,
-      w: "One CUDA thread per pixel, 16×16 thread blocks, and a grid that covers the image." },
-    { c: "Warps and divergence", impl: false,
-      w: "32 threads of a warp execute together, so a warp is as slow as its most expensive pixel. Near the set boundary neighbouring pixels need very different iteration counts: the same load imbalance, at warp level. The block scheduler on the streaming multiprocessors then balances blocks dynamically, like schedule(dynamic)." },
-  ] },
-];
-
-function renderSyllabus() {
-  const ev = evidence();
-  $("#syllabus").innerHTML = SYLLABUS.map((u) => `
-    <section class="unit"><div class="num">${SYLLABUS.indexOf(u) + 1}</div><div>
-      <h2>${u.title}</h2>
-      ${u.items.map((it) => {
-        const lines = (it.e || []).map((k) => ev[k]).filter(Boolean);
-        const pending = (it.e || []).length && !lines.length;
-        return `<div class="item"><div class="c">${it.c}<span class="kind">${it.impl ? "Implemented" : "Discussed, not implemented"}</span></div>
-          <div><div class="w">${it.w}</div>
-          ${lines.map((l) => `<div class="e"><b>Measured:</b> ${l}</div>`).join("")}
-          ${pending ? `<div class="e na">Measured values appear after a render${["mapping", "chunk", "amdahl", "smt", "queue"].some((k) => (it.e || []).includes(k)) ? " and the comparison" : ""}.</div>` : ""}</div></div>`;
-      }).join("")}
-    </div></section>`).join("");
 }
 
 init().catch((e) => { $("#cpu-chip").textContent = `Dashboard error: ${e.message}`; });
