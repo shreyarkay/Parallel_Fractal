@@ -7,7 +7,6 @@ show *which thread computed which pixel*, a timeline of every thread, and speedu
 * **C++17 + OpenMP**: 6 scheduling strategies running on all CPU cores
 * **MPI** *(optional)*: the same problem with separate processes (master–worker)
 * **Python**: one command builds, runs, benchmarks and creates an HTML report
-* Runs on an ordinary laptop with no GPU, no cluster and no admin rights
 
 <p align="center"><img src="docs/images/animation.gif" width="850"></p>
 <p align="center"><i>Rendering replayed from real timings. Static (left): the middle threads are
@@ -29,13 +28,13 @@ cd Parallel_Fractal
 .\run.bat
 ```
 
-`setup.bat` is needed only once and keeps everything inside the project folder:
+`setup.bat` performs a one-time setup:
 
 | Step | What it does |
 |---|---|
 | 1 | creates a Python virtual environment (`.venv`) with numpy, matplotlib and pillow |
 | 2 | finds a C++ compiler with OpenMP. If none is installed, downloads a portable GCC (~264 MB) into `.tools` |
-| 3 | asks whether to install Microsoft MPI (optional; answer *no* if unsure) |
+| 3 | asks whether to install Microsoft MPI (optional) |
 | 4 | compiles the C++ programs into `build` |
 
 `run.bat` builds, renders the images, runs the benchmark (1–3 minutes) and opens
@@ -61,7 +60,7 @@ git push
 ```
 
 This copies your images and graphs into `docs/images` and writes `docs/RESULTS.md`
-with your CPU, timings and speedup tables. The images in this README then show your run.
+with the CPU, timings and speedup tables of that run.
 
 ---
 
@@ -71,7 +70,7 @@ Everything is written to `results/`:
 
 | File | Contents |
 |---|---|
-| `report.html` | all results on one page; use this for the demo |
+| `report.html` | all results on one page |
 | `images/gallery_*_fractal.png` | the full set and three zoomed regions |
 | `images/<strategy>_owner.png` | fractal tinted by the thread that computed each row |
 | `images/<strategy>_work.png` | iterations per pixel (where the work is) |
@@ -156,11 +155,11 @@ Each test runs once untimed (warm-up) and then three times, and the median is re
 
 `src/fractal_mpi.cpp` solves the same problem with separate processes that communicate only
 by messages, as on a cluster. In `dynamic` mode, rank 0 is a **master** that hands out chunks
-of rows, and each **worker** asks for the next chunk when it finishes. On one laptop,
+of rows, and each **worker** asks for the next chunk when it finishes. On a single machine,
 `mpiexec -n 8` runs 8 processes.
 
-Install it with `setup.bat -WithMPI` on Windows (needs an admin prompt; afterwards open a new
-terminal and run `setup.bat` again) or with `sudo apt install libopenmpi-dev openmpi-bin` on
+Install it with `setup.bat -WithMPI` on Windows (then open a new terminal and run `setup.bat`
+again) or with `sudo apt install libopenmpi-dev openmpi-bin` on
 Linux. `run` then includes MPI results automatically.
 
 ---
