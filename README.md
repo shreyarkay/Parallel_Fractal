@@ -9,6 +9,11 @@ a timeline of every thread, and speedup graphs, in an interactive dashboard and 
 * **MPI** *(optional)*: the same problem with separate processes (master–worker)
 * **Python**: one command builds, runs, benchmarks and creates the report
 
+> **Version 2** (branch `v2`): adds the interactive dashboard, four more fractal types and more OpenMP
+> constructs. The original version, without the dashboard, is on the
+> [`main`](https://github.com/shreyarkay/Parallel_Fractal/tree/main) branch. The commands below
+> download and run version 2.
+
 <p align="center"><img src="docs/images/animation.gif" width="850"></p>
 <p align="center"><i>Rendering replayed from real timings. Static (left): the middle threads are
 still working while the others sit idle. Dynamic (right): all threads finish together.</i></p>
@@ -27,11 +32,13 @@ Requirement: [Python 3.9+](https://www.python.org/downloads/) (tick **"Add pytho
 during installation).
 
 ```powershell
-git clone https://github.com/shreyarkay/Parallel_Fractal.git
+git clone -b v2 https://github.com/shreyarkay/Parallel_Fractal.git
 cd Parallel_Fractal
 .\setup.bat
-.\run.bat
+.\run.bat dashboard
 ```
+
+`-b v2` selects this version; without it, git downloads the original version from `main`.
 
 `setup.bat` performs a one-time setup:
 
@@ -42,25 +49,27 @@ cd Parallel_Fractal
 | 3 | asks whether to install Microsoft MPI (optional) |
 | 4 | compiles the C++ programs into `build` |
 
-`run.bat` builds, renders the images, runs the benchmark (1–3 minutes) and opens
-`results\report.html` in the browser. `run.bat dashboard` opens the interactive dashboard
-(see [Dashboard](#2-dashboard)).
+`run.bat dashboard` opens the interactive dashboard (see [Dashboard](#2-dashboard)).
+`run.bat` on its own builds, renders the images, runs the benchmark (1–3 minutes) and opens
+`results\report.html` in the browser.
 
 ### Linux / WSL / macOS
 
 ```bash
 sudo apt install -y g++ python3-venv      # macOS: brew install gcc
+git clone -b v2 https://github.com/shreyarkay/Parallel_Fractal.git
+cd Parallel_Fractal
 ./setup.sh
-./run.sh
+./run.sh dashboard                        # or ./run.sh for the benchmark and report
 ```
 
 ### Google Colab
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/shreyarkay/Parallel_Fractal/blob/main/Parallel_Fractal_Colab.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/shreyarkay/Parallel_Fractal/blob/v2/Parallel_Fractal_Colab.ipynb)
 
 The notebook `Parallel_Fractal_Colab.ipynb` runs the same pipeline in the browser with no local
-installation. Colab machines usually have only 2 CPU cores, so use it to try the project; use a
-multi-core machine for scaling results.
+installation, and its last step opens the dashboard inside the notebook. Colab machines usually
+have only 2 CPU cores, so use it to try the project; use a multi-core machine for scaling results.
 
 ### Saving your results to the repo
 
