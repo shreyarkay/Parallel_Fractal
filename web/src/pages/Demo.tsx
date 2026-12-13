@@ -30,12 +30,12 @@ export default function Demo() {
   useEffect(() => { getJSON<QueryIndex>('/api/queries?split=test').then(setQueries).catch(() => setQueries(null)) }, [])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
-  const fly = useCallback(async (condition: string) => {
+  const fly = useCallback(async (condition: string, chosen?: number) => {
     if (!queries) return
     timers.current.forEach(clearTimeout)
     timers.current = []
     const id = ++seq.current
-    const index = Math.floor(Math.random() * queries.xy.length)
+    const index = chosen ?? Math.floor(Math.random() * queries.xy.length)
     setFlight({ index, condition, m: null, step: 0 })
     try {
       const m = await postMatch({ split: 'test', index, condition, maps: [] })
@@ -86,6 +86,15 @@ export default function Demo() {
   const flights = Math.max(0, ...Object.values(tally).map((t) => t.n))
   const board = SIMPLE_KEYS.filter((k) => tally[k]).sort((a, b) => tally[b].hits / tally[b].n - tally[a].hits / tally[a].n)
   const star = OURS
+  const [hint, setHint] = useState<string | null>(null)
+  // the teacher clicks a spot: fly the real test flight that starts closest to it
+  const onPick = (p: { row: number; col: number }) => {
+    if (!queries) return
+    let best = -1, bd = Infinity
+    queries.xy.forEach(([r, c], i) => { const d = Math.hypot(r / 30 - p.row, c / 30 - p.col); if (d < bd) { bd = d; best = i } })
+    if (best < 0 || bd * 30 > 2500) { setHint('Click inside one of the blue test areas: those are the places the model never saw during training.'); return }
+    setHint(null); setTour(false); fly(scenario, best)
+  }
   const scen = SCENARIOS.find((s) => s.key === scenario)!
 
   return (
@@ -95,7 +104,7 @@ export default function Demo() {
           <Suspense fallback={null}>
             <TerrainScene meta={meta} hm={hm} mode="3d" showBlocks
               selected={start && queries ? { start, heading: queries.heading[flight!.index] } : null}
-              pins={pins} focus={frame.focus} zoom={frame.zoom} />
+              pins={pins} focus={frame.focus} zoom={frame.zoom} onPick={onPick} />
           </Suspense>
         )}
       </div>
@@ -104,8 +113,8 @@ export default function Demo() {
         <div className="label">Live demonstration</div>
         <h1 className="demo-title">Find the aircraft</h1>
         <p className="small muted" style={{ margin: '6px 0 16px' }}>
-          A random test flight is picked. Choose what goes wrong with its sensor, then every method tries to find where the
-          aircraft is. Each coloured pin is a method's guess; the black pin is where the aircraft really was.
+          <b>Click anywhere inside a blue test area</b> to send a flight there (or press Fly for a random one). Choose what goes
+          wrong with its sensor; every method then searches the whole map. Coloured pins are the guesses, black is the truth.
         </p>
         <div className="label" style={{ marginBottom: 8 }}>Sensor</div>
         <div className="scen">
@@ -123,6 +132,7 @@ export default function Demo() {
           </button>
         </div>
         {!queries && <p className="notice" style={{ marginTop: 12 }}>Waiting for the matching server…</p>}
+        {hint && <p className="notice" style={{ marginTop: 12 }}>{hint}</p>}
 
         {flights > 0 && (
           <div className="board">

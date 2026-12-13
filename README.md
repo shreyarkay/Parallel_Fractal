@@ -59,11 +59,11 @@ and works completely offline. The trained models are included, so there's nothin
 | | |
 |---|---|
 | **Terrain** | The study area in 3D: the Western Ghats and coastal Karnataka, from Copernicus 30 m satellite data |
-| **Demo** | Pick a sensor problem, fly a random test flight, and watch every method guess |
-| **Profiles** | See how a measurement is formed, and break it with sliders |
-| **Matching** | Inspect any test flight in detail: where each method thinks it is, and how sure it is |
-| **Model** | The network, how it was trained, and a map of what it learned |
-| **Results · Cases · Findings** | Every comparison, the hardest cases, and the conclusions |
+| **Live demo** | Click a spot (or press Fly), pick a sensor problem, and watch every method guess where the aircraft is |
+| **The idea** | Why this problem, how it works in four steps, and what is new, each idea with its measured gain |
+| **Results** | Every method on 3,000 unseen test flights, as a chart and a table, and why the test is fair |
+
+The full research dashboard (detailed matching lab, model internals, every method and variant) is kept at the git tag `dashboard-full`.
 
 ![The 3D terrain view](docs/screenshots/home.jpg)
 

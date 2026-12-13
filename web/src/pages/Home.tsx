@@ -114,7 +114,7 @@ export default function Home() {
         )}
         <div className="home-actions">
           <Link to="/demo" className="btn accent">▶ Live demo</Link>
-          <Link to="/how" className="btn ghost">How it works</Link>
+          <Link to="/how" className="btn ghost">The idea</Link>
         </div>
       </section>
 

@@ -124,19 +124,19 @@ export default function SimpleResults() {
               <tbody>
                 {SIMPLE_METHODS.map((mm) => (
                   <tr key={mm.key} className={mm.key === OURS ? 'ours' : ''}>
-                    <td><span className="dot" style={{ background: methodColor(mm.key) }} />{mm.name} <span className="muted">� {mm.kind}</span></td>
+                    <td><span className="dot" style={{ background: methodColor(mm.key) }} />{mm.name} <span className="muted">· {mm.kind}</span></td>
                     {SIMPLE_CONDITIONS.map((c) => {
                       const v = pick(rows, 'test', c.key, mm.key)?.top1_accuracy
                       const best = Math.max(...SIMPLE_METHODS.map((x) => pick(rows, 'test', c.key, x.key)?.top1_accuracy ?? 0))
                       return (
                         <td key={c.key} className="num" style={{ fontWeight: v === best ? 700 : 400 }}>
-                          {v == null ? '�' : <>{Math.round(v * 3000).toLocaleString()} <span className="muted">({pc(v)})</span></>}
+                          {v == null ? '–' : <>{Math.round(v * 3000).toLocaleString()} <span className="muted">({pc(v)})</span></>}
                         </td>
                       )
                     })}
                     <td className="num">{(() => {
                       const e = pick(rows, 'test', 'combined', mm.key)?.median_localization_error_m
-                      return e == null ? '�' : e < 1000 ? `${Math.round(e)} m` : `${(e / 1000).toFixed(1)} km`
+                      return e == null ? '–' : e < 1000 ? `${Math.round(e)} m` : `${(e / 1000).toFixed(1)} km`
                     })()}</td>
                   </tr>
                 ))}
@@ -149,6 +149,20 @@ export default function SimpleResults() {
         </section>
       )}
 
+      <section className="section">
+        <h2 className="section-title" style={{ marginBottom: 6 }}>Why you can trust these numbers</h2>
+        <p className="small muted" style={{ marginBottom: 18 }}>The test is set up so no method can cheat.</p>
+        <div className="findings proof">
+          <div className="finding"><div className="n">Unseen ground</div><h3>Tested on new areas</h3>
+            <p>The map is cut into 12 areas: 6 for training, 3 for tuning, 3 for testing. The test areas are never seen during
+              training, and the final test was run once.</p></div>
+          <div className="finding"><div className="n">Hard search</div><h3>The whole map, not a shortlist</h3>
+            <p>Every guess is picked from all <b>295,704</b> possible places in the test areas. There is no hint about where the
+              aircraft might be.</p></div>
+          <div className="finding"><div className="n">Fair comparison</div><h3>Same flights for everyone</h3>
+            <p>All methods get exactly the same 3,000 flights with the same sensor damage, so the comparison is like for like.</p></div>
+        </div>
+      </section>
       {comb && combC && ours('clean') && classic('clean') && ours('keep25') && classic('keep25') && cnn('combined') && (
         <section className="section">
           <h2 className="section-title" style={{ marginBottom: 18 }}>What we learned</h2>
@@ -169,7 +183,7 @@ export default function SimpleResults() {
               <div className="n">3</div>
               <h3>Missing readings are the hardest case</h3>
               <p>With only a quarter of the readings left, all methods drop: classical {pc(classic('keep25')!.top1_accuracy)}, ours{' '}
-                {pc(ours('keep25')!.top1_accuracy)}. Flat ground is harder too, because it has fewer shapes to recognise.</p>
+                {pc(ours('keep25')!.top1_accuracy)}. Flat ground is also harder, because it has fewer shapes: with every problem at once, our model finds {pc(ours('combined')!.top1_flat)} of flights over flat ground and {pc(ours('combined')!.top1_rugged)} over hills.</p>
             </div>
           </div>
         </section>
@@ -177,7 +191,7 @@ export default function SimpleResults() {
 
       <div style={{ display: 'flex', gap: 10, marginTop: 36 }}>
         <Link to="/demo" className="btn accent">▶ Watch it live</Link>
-        <Link to="/how" className="btn ghost">How it works</Link>
+        <Link to="/how" className="btn ghost">The idea</Link>
       </div>
     </div>
   )

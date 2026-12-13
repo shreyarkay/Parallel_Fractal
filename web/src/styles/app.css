@@ -303,3 +303,24 @@
 .how .readout div { background: #f6f7f9; border-radius: 10px; padding: 10px 12px; }
 .how .readout .v { font-size: 20px; font-weight: 600; font-family: var(--mono); }
 .how .readout .k { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+/* why / novelty blocks */
+.how .why, .how .novel { padding: 36px 0 44px; border-top: 1px solid var(--rule); }
+.how .why { border-top: 0; padding-top: 8px; }
+.how .block-title { font-size: 28px; font-weight: 500; letter-spacing: -0.01em; margin: 0 0 18px; }
+.how .block-sub { font-size: 15px; color: var(--ink-3); margin: -8px 0 20px; }
+.how .cards-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.how .cards-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 26px; }
+.how .card { border: 1px solid var(--rule); border-radius: 14px; padding: 20px 22px; background: var(--surface); }
+.how .card-k { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #2a45c9; }
+.how .card h3 { font-size: 18px; font-weight: 500; margin: 8px 0 10px; }
+.how .card p { font-size: 14.5px; line-height: 1.6; color: var(--ink-2); margin: 0; }
+.how .card b { color: var(--ink); }
+.how .ladder { display: grid; gap: 12px; max-width: 980px; }
+.how .rung { display: grid; grid-template-columns: 290px 1fr; gap: 18px; align-items: center; }
+.how .rk b { display: block; font-size: 15px; font-weight: 500; }
+.how .rk span { font-size: 12.5px; color: var(--ink-3); }
+.how .rbar { position: relative; height: 34px; background: #f2f3f5; border-radius: 8px; overflow: hidden; }
+.how .rbar div { height: 100%; border-radius: 8px; }
+.how .rbar span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-weight: 700; font-size: 15px; }
+@media (max-width: 900px) { .how .cards-3, .how .cards-4 { grid-template-columns: 1fr; } .how .rung { grid-template-columns: 1fr; } }
+.results-simple .proof .n { text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; }

@@ -12,7 +12,7 @@ const Results = lazy(() => import('./pages/SimpleResults'))
 const LINKS = [
   { to: '/', label: 'Terrain' },
   { to: '/demo', label: 'Live demo' },
-  { to: '/how', label: 'How it works' },
+  { to: '/how', label: 'The idea' },
   { to: '/results', label: 'Results' },
 ]
 export function Mark({ size = 22 }: { size?: number }) {
