@@ -88,6 +88,30 @@ def match(req: MatchRequest) -> dict:
         raise HTTPException(400, str(exc)) from exc
 
 
+class FlightRequest(BaseModel):
+    row: float
+    col: float
+    heading: int = Field(0, ge=0, le=7)
+    length_km: float = Field(3.78, ge=3.7, le=30)
+    condition: str | None = "combined"
+    seed: int = 0
+    methods: list[str] | None = None
+
+
+@app.get("/api/room")
+def room(row: float, col: float) -> dict:
+    """How far a flight starting here can go on each of the 8 headings without leaving the test area."""
+    return {"rooms": [engine.flight_room(row, col, h)["max_km"] for h in range(8)]}
+
+
+@app.post("/api/flight")
+def flight(req: FlightRequest) -> dict:
+    try:
+        return engine.flight(req.row, req.col, req.heading, req.length_km, req.condition, req.seed, req.methods)
+    except (KeyError, ValueError, FileNotFoundError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
 @app.get("/api/results")
 def results() -> dict:
     return engine.results_table()

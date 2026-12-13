@@ -464,3 +464,23 @@ html body { background: var(--paper); }
 .site-footer { background: var(--paper-2); border-top: 1px solid var(--rule); }
 .home { background: linear-gradient(180deg, #e6f0fa 0%, #f3f8fd 100%); }
 .home-scrim { background: linear-gradient(90deg, rgba(236, 244, 252, 0.95) 0%, rgba(240, 246, 253, 0.82) 50%, rgba(240, 246, 253, 0) 100%); }
+/* ---------- Live demo: direction + flight length ---------- */
+.droute { display: flex; gap: 14px; align-items: center; margin-top: 4px; }
+.droute .compass { grid-template-columns: repeat(3, 30px); grid-template-rows: repeat(3, 30px); flex: none; }
+.droute .compass button:disabled { opacity: 0.3; cursor: not-allowed; }
+.droute .compass .c { font-size: 13px; color: var(--ink-3); }
+.dlen { flex: 1; min-width: 0; }
+.dlen-v { font-size: 12.5px; color: var(--ink-3); margin-bottom: 4px; }
+.dlen-v b { font-size: 15px; color: var(--ink); font-weight: 600; }
+.dlen input[type='range'] { width: 100%; accent-color: var(--blue); margin: 2px 0; }
+.dlen-r { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-4); }
+.demo-row .first { grid-column: 2 / -1; font-size: 11px; color: var(--ink-4); margin-top: -4px; }
+.dnote.dwhy { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--rule); line-height: 1.45; }
+/* ---------- Light controls: baby-blue fills, dark text (no heavy navy blocks) ---------- */
+html body .dnum, html body .how .step-n { background: #cfe6ff; color: #2c5582; }
+html body .chip[aria-pressed='true'], html body .scen button[aria-pressed='true'], html body .compass button[aria-pressed='true'] {
+  background: #dcecff; border-color: #86b9ee; color: #1f3b5c; }
+html body .btn.accent { background: #a8d3ff; border-color: #86b9ee; color: #16304d; }
+html body .btn.accent:hover:not(:disabled) { background: #93c6fb; }
+html body .btn.accent:disabled { background: #e3effb; border-color: #cfe6ff; color: #7f93a8; }
+html body .dlen input[type='range'] { accent-color: #86b9ee; }

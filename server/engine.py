@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 import rasterio
 import torch
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import map_coordinates, maximum_filter
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -242,6 +242,152 @@ class Engine:
             if mth in maps:
                 res["map"] = self.similarity_map(s, split, true_block)
             out["results"][mth] = res
+        return out
+
+    # ---------------- long flights (any start, heading and length) ----------------
+    def condition_params(self, condition: str | None) -> dict:
+        """degrade() arguments for a named test condition, exactly as src/noise.py built the evaluation sets."""
+        n = self.cfg.get("noise", {})
+        base = float(n.get("bias_drift_base_sigma_m", 2.0))
+        if condition in (None, "", "clean"):
+            return {}
+        if condition == "combined":
+            comb = n.get("combined", {"sigma": 5.0, "bias": 5.0, "drift": 5.0, "keep": 0.5})
+            return {k: float(comb[k]) for k in ("sigma", "bias", "drift", "keep")}
+        for pre, build in (("sigma", lambda v: {"sigma": v}), ("keep", lambda v: {"keep": v / 100}),
+                           ("bias", lambda v: {"sigma": base, "bias": v}), ("drift", lambda v: {"sigma": base, "drift": v})):
+            if condition.startswith(pre) and condition[len(pre):].isdigit():
+                return build(float(condition[len(pre):]))
+        raise KeyError(f"unknown condition '{condition}'")
+
+    def _dir(self, heading: int) -> tuple[float, float]:
+        th = HEADINGS[heading % len(HEADINGS)]
+        s, c = np.sin(th), np.cos(th)
+        return (0.0 if abs(s) < 1e-12 else float(s)), (0.0 if abs(c) < 1e-12 else float(c))
+
+    def flight_room(self, row: float, col: float, heading: int) -> dict:
+        """Longest straight flight from (row, col) on this heading that the test database can localise.
+
+        The database holds 3.8 km profiles whose start lies in a test block's [MARGIN, size - MARGIN) region, on all
+        8 headings. A 3.8 km piece of a flight can be matched if its start lies there (read forwards) or its end does
+        (read backwards: the same ground seen from the other end). So a flight may begin up to one piece-length
+        before that region and run until its last piece starts at the region's far edge: about 21 km across a block.
+        """
+        size = int(self.cfg["splits"]["block_size_px"])
+        margin = int(np.ceil((N_SAMPLES - 1) * SP)) + 2
+        L = (N_SAMPLES - 1) * SP
+        s, c = self._dir(heading)
+        for b in self.split_arrays("test")["blocks"]:
+            lo_r, hi_r = b["row"] + margin, b["row"] + size - margin - 1e-6
+            lo_c, hi_c = b["col"] + margin, b["col"] + size - margin - 1e-6
+            t_lo, t_hi, ok = -np.inf, np.inf, True  # piece-start offsets t (px) whose start lies in the region
+            for p, v, lo, hi in ((row, s, lo_r, hi_r), (col, c, lo_c, hi_c)):
+                if v == 0:
+                    ok &= lo <= p <= hi
+                else:
+                    t1, t2 = (lo - p) / v, (hi - p) / v
+                    t_lo, t_hi = max(t_lo, min(t1, t2)), min(t_hi, max(t1, t2))
+            # every piece start t in [0, D] must satisfy start-in-region (t in [t_lo, t_hi]) or end-in-region
+            # (t in [t_lo - L, t_hi - L]); the union is [t_lo - L, t_hi], so 0 must be in it and D = t_hi
+            if ok and t_lo <= t_hi and t_lo - L <= 0 <= t_hi:
+                return {"block": b["id"], "max_km": round(float((t_hi + L) * self.px) / 1000, 2)}
+        return {"block": None, "max_km": 0.0}
+
+    def flight(self, row: float, col: float, heading: int, length_km: float, condition: str | None,
+               seed: int = 0, methods: list[str] | None = None) -> dict:
+        """Fly a straight line of any length, measure it, and localise it.
+
+        The measured profile is cut into overlapping 64-sample pieces (the model's fixed input). Each piece is scored
+        against every database profile, read forwards and backwards; every score votes for the flight start and
+        heading it implies. Votes are z-scored per piece and summed on the 120 m database grid (with a one-cell
+        tolerance), so only a start that all pieces agree on wins. One piece = ordinary single-profile matching.
+        """
+        split = "test"
+        a = self.split_arrays(split)
+        room = self.flight_room(row, col, heading)
+        if room["block"] is None:
+            raise ValueError("start is outside the test areas")
+        spacing = SP * self.px
+        S = max(N_SAMPLES, int(round(length_km * 1000 / spacing)) + 1)
+        if (S - 1) * spacing / 1000 > room["max_km"] + 1e-6:
+            raise ValueError(f"flight leaves the test area: at most {room['max_km']:.1f} km from here on this heading")
+        s, c = self._dir(heading)
+        i = np.arange(S) * SP
+        clean = map_coordinates(self.dem, np.stack([row + i * s, col + i * c]), order=1, mode="constant", cval=np.nan)
+        if not np.isfinite(clean).all():
+            raise ValueError("flight crosses missing terrain data")
+        params = self.condition_params(condition)
+        if "drift" in params:  # same drift per kilometre as in the 3.8 km evaluation
+            params["drift"] *= (S - 1) / (N_SAMPLES - 1)
+        meas = degrade(clean[None, :].astype(np.float32), seed=int(seed), **params)[0][0] if params else clean.astype(np.float32)
+
+        k = int(np.ceil((S - 1) / (N_SAMPLES - 1)))
+        offs = [0] if k == 1 else [int(v) for v in np.round(np.linspace(0, S - N_SAMPLES, k))]
+        true_xy = np.array([row * self.px, col * self.px])
+        methods = methods or (list(BASELINES) + [f"cnn_{r}" for r in self.available_models()])
+        nh = len(HEADINGS)
+        dirs = np.array([self._dir(h) for h in range(nh)])
+        db_px = a["db_xy"] / self.px
+        heads = a["db_head"].astype(int)
+        rev_heads = (heads + nh // 2) % nh
+        # vote grid covers only the test blocks' bounding box (in database-grid cells)
+        b0 = np.array([min(b["row"] for b in a["blocks"]), min(b["col"] for b in a["blocks"])]) - N_SAMPLES * SP
+        b1 = np.array([max(b["row"] for b in a["blocks"]), max(b["col"] for b in a["blocks"])]) + int(self.cfg["splits"]["block_size_px"])
+        org = np.floor(b0 / self.stride).astype(int)
+        gh, gw = (np.ceil(b1 / self.stride).astype(int) - org + 1)
+
+        def vote(grid, sc, fh, shift, mu, sd):
+            z = ((sc - mu) / sd).astype(np.float32)
+            cell = np.rint((db_px - shift * SP * dirs[fh]) / self.stride).astype(int) - org
+            ok = (cell[:, 0] >= 0) & (cell[:, 0] < gh) & (cell[:, 1] >= 0) & (cell[:, 1] < gw)
+            np.maximum.at(grid, (fh[ok], cell[ok, 0], cell[ok, 1]), z[ok])
+
+        def to_xy(h, gi, gj):
+            return (np.array([gi, gj]) + org) * self.stride * self.px, int(h)
+
+        out = {"start": [float(row), float(col)], "heading": int(heading), "samples": S,
+               "length_km": round((S - 1) * spacing / 1000, 2), "pieces": offs, "condition": condition,
+               "clean": np.round(clean, 2).tolist(), "measured": np.round(meas, 2).tolist(),
+               "true_xy": true_xy.tolist(), "max_km": room["max_km"], "results": {}}
+        for mth in methods:
+            t0 = time.perf_counter()
+            raw_total = blur_total = first = None
+            for j, o in enumerate(offs):
+                seg = meas[o:o + N_SAMPLES]
+                grid = np.full((nh, gh, gw), -np.inf, np.float32)
+                fw, bw = self.scores(mth, seg, split), self.scores(mth, seg[::-1].copy(), split)
+                mu, sd = float(fw.mean()), float(fw.std()) + 1e-9  # one scale for both readings, so they compete fairly
+                vote(grid, fw, heads, o, mu, sd)                          # read forwards
+                vote(grid, bw, rev_heads, o + N_SAMPLES - 1, mu, sd)      # read backwards
+                if j == 0:
+                    first = grid
+                raw_total = grid.copy() if raw_total is None else raw_total + grid
+                if k > 1:
+                    blur = maximum_filter(grid, size=(1, 3, 3), mode="constant", cval=-np.inf)
+                    blur_total = blur if blur_total is None else blur_total + blur
+            if k == 1:
+                est, est_head = to_xy(*np.unravel_index(int(np.argmax(first)), first.shape))
+            else:
+                # consensus (one-cell tolerance) picks area and heading; the exact cell is the best unblurred sum
+                # nearby, or the first piece's best there when no single cell got every piece's vote
+                h, gi, gj = np.unravel_index(int(np.argmax(blur_total)), blur_total.shape)
+                r0, c0 = max(gi - 1, 0), max(gj - 1, 0)
+                sub = raw_total[h, r0:gi + 2, c0:gj + 2]
+                if not np.isfinite(sub).any():
+                    sub = first[h, r0:gi + 2, c0:gj + 2]
+                if np.isfinite(sub).any():
+                    di, dj = np.unravel_index(int(np.argmax(sub)), sub.shape)
+                    gi, gj = r0 + di, c0 + dj
+                est, est_head = to_xy(h, gi, gj)
+            f_xy, _ = to_xy(*np.unravel_index(int(np.argmax(first)), first.shape))
+            err = float(np.linalg.norm(est - true_xy))
+            first_err = float(np.linalg.norm(f_xy - true_xy))
+            out["results"][mth] = {
+                "label": LABELS.get(mth, mth), "xy": est.tolist(), "heading": est_head,
+                "error_m": err, "hit": err <= self.tol,
+                "first_xy": f_xy.tolist(), "first_error_m": first_err, "first_hit": first_err <= self.tol,
+                "runtime_ms": (time.perf_counter() - t0) * 1000,
+            }
         return out
 
     @staticmethod

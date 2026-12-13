@@ -174,6 +174,24 @@ export async function postMatch(body: {
   return r.json()
 }
 
+export interface FlightResult {
+  label: string; xy: [number, number]; heading: number; error_m: number; hit: boolean
+  first_xy: [number, number]; first_error_m: number; first_hit: boolean; runtime_ms: number
+}
+export interface FlightResponse {
+  start: [number, number]; heading: number; samples: number; length_km: number; pieces: number[]
+  condition: string | null; clean: number[]; measured: number[]; true_xy: [number, number]; max_km: number
+  results: Record<string, FlightResult>
+}
+
+export async function postFlight(body: {
+  row: number; col: number; heading: number; length_km: number; condition: string; seed: number; methods?: string[]
+}): Promise<FlightResponse> {
+  const r = await fetch('/api/flight', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? r.statusText)
+  return r.json()
+}
+
 export function useJSON<T>(url: string | null): { data: T | null; error: string | null; loading: boolean } {
   const [state, setState] = useState<{ data: T | null; error: string | null; loading: boolean }>({ data: null, error: null, loading: !!url })
   useEffect(() => {

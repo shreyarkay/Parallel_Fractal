@@ -191,14 +191,15 @@ function Drape({ meta, hm, path, color, width = 2, lift = 0.08, opacity = 1, pro
   return <primitive object={line.obj} />
 }
 
-function ProfileRibbon({ meta, hm, start, heading }: {
-  meta: Meta; hm: Heightmap; start: [number, number]; heading: number
+function ProfileRibbon({ meta, hm, start, heading, samples }: {
+  meta: Meta; hm: Heightmap; start: [number, number]; heading: number; samples?: number
 }) {
+  const N = samples ?? meta.profile.samples
   const geom = useMemo(() => {
     const th = (heading * Math.PI) / 4
     const sp = meta.profile.spacing_m / meta.resolution_m
     const top: THREE.Vector3[] = []
-    for (let i = 0; i < meta.profile.samples; i++) {
+    for (let i = 0; i < N; i++) {
       const r = start[0] + i * sp * Math.sin(th)
       const c = start[1] + i * sp * Math.cos(th)
       top.push(worldOf(meta, r, c, sampleHeight(meta, hm, r, c)))
@@ -215,20 +216,20 @@ function ProfileRibbon({ meta, hm, start, heading }: {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3))
     const alpha: number[] = []
-    top.forEach(() => alpha.push(0.55, 0))
+    top.forEach(() => alpha.push(0.85, 0.1))
     g.setAttribute('alpha', new THREE.Float32BufferAttribute(alpha, 1))
     g.setIndex(idx)
     return { g, top }
-  }, [meta, hm, start, heading])
+  }, [meta, hm, start, heading, N])
   const mat = useMemo(() => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { color: { value: new THREE.Color('#c4622d') } },
+    uniforms: { color: { value: new THREE.Color('#ffffff') } },
     vertexShader: 'attribute float alpha; varying float vA; void main(){ vA = alpha; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: 'uniform vec3 color; varying float vA; void main(){ gl_FragColor = vec4(color, vA); }',
   }), [])
   const line = useMemo(() => {
     const g = new THREE.BufferGeometry().setFromPoints(geom.top.map((p) => p.clone().setY(p.y + 0.06)))
-    return new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#c4622d' }))
+    return new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#5b8fc7' }))
   }, [geom])
   // draw-in animation runs inside the render loop, so it never re-renders the React tree
   const t0 = useRef(0)
@@ -236,8 +237,8 @@ function ProfileRibbon({ meta, hm, start, heading }: {
   useFrame(() => {
     const p = Math.min(1, (performance.now() - t0.current) / 900)
     const e = 1 - Math.pow(1 - p, 3)
-    geom.g.setDrawRange(0, Math.max(0, Math.round((meta.profile.samples - 1) * e)) * 6)
-    line.geometry.setDrawRange(0, Math.max(2, Math.round(meta.profile.samples * e)))
+    geom.g.setDrawRange(0, Math.max(0, Math.round((N - 1) * e)) * 6)
+    line.geometry.setDrawRange(0, Math.max(2, Math.round(N * e)))
   })
   return (
     <group>
@@ -281,18 +282,22 @@ function PinMark({ meta, hm, pin, delay }: { meta: Meta; hm: Heightmap; pin: Pin
 }
 
 /** A small aircraft that flies the profile line at constant altitude, with a radar beam down to the ground. */
-function Plane({ meta, hm, start, heading }: { meta: Meta; hm: Heightmap; start: [number, number]; heading: number }) {
+/** Flight time for a line of n samples: 1.7 s for one 3.8 km profile, a little longer for longer flights. */
+export const flightMs = (n: number) => 1700 + Math.max(0, n - 64) * 8
+
+function Plane({ meta, hm, start, heading, samples }: { meta: Meta; hm: Heightmap; start: [number, number]; heading: number; samples?: number }) {
+  const N = samples ?? meta.profile.samples
   const path = useMemo(() => {
     const th = (heading * Math.PI) / 4
     const sp = meta.profile.spacing_m / meta.resolution_m
     const pts: THREE.Vector3[] = []
-    for (let i = 0; i < meta.profile.samples; i++) {
+    for (let i = 0; i < N; i++) {
       const r = start[0] + i * sp * Math.sin(th)
       const c = start[1] + i * sp * Math.cos(th)
       pts.push(worldOf(meta, r, c, sampleHeight(meta, hm, r, c)))
     }
     return { ground: pts, alt: Math.max(...pts.map((p) => p.y)) + 4 }
-  }, [meta, hm, start, heading])
+  }, [meta, hm, start, heading, N])
   const body = useRef<THREE.Group>(null)
   const beam = useRef<THREE.Mesh>(null)
   const t0 = useRef(performance.now())
@@ -300,8 +305,8 @@ function Plane({ meta, hm, start, heading }: { meta: Meta; hm: Heightmap; start:
     const g = body.current, b = beam.current
     if (!g || !b) return
     const n = path.ground.length
-    // fly the line in 1.7 s, then carry on a little past its end
-    const p = Math.min(1.25, (performance.now() - t0.current) / 1700)
+    // fly the line, then carry on a little past its end
+    const p = Math.min(1.25, (performance.now() - t0.current) / flightMs(N))
     const f = Math.min(n - 1, p * (n - 1))
     const i = Math.min(n - 2, Math.floor(f)), k = f - i
     const a = path.ground[i], c = path.ground[i + 1]
@@ -370,13 +375,13 @@ export interface TerrainSceneProps {
   hm: Heightmap
   mode: '3d' | '2d'
   showBlocks: boolean
-  selected?: { start: [number, number]; heading: number } | null
+  selected?: { start: [number, number]; heading: number; samples?: number } | null
   onHover?: (p: { row: number; col: number; elev: number } | null) => void
   onPick?: (p: { row: number; col: number }) => void
   pins?: Pin[]
   focus?: [number, number] | null
   zoom?: number
-  plane?: { start: [number, number]; heading: number; key: string } | null
+  plane?: { start: [number, number]; heading: number; key: string; samples?: number } | null
 }
 
 function TerrainScene(props: TerrainSceneProps) {
@@ -387,7 +392,7 @@ function TerrainScene(props: TerrainSceneProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [meta, hm, focus?.[0], focus?.[1]])
   const [dpr, setDpr] = useState(() => Math.min(1.5, window.devicePixelRatio || 1))
-  const selKey = selected ? `${selected.start[0]},${selected.start[1]},${selected.heading}` : ''
+  const selKey = selected ? `${selected.start[0]},${selected.start[1]},${selected.heading},${selected.samples ?? 0}` : ''
   const splitColor = { train: '#9aa39b', val: '#e0a21a', test: '#3a6b9f' } as const
   return (
     <Canvas
@@ -406,8 +411,8 @@ function TerrainScene(props: TerrainSceneProps) {
         const path: [number, number][] = [[b.row, b.col], [b.row, b.col + s], [b.row + s, b.col + s], [b.row + s, b.col], [b.row, b.col]]
         return <Drape key={b.id} meta={meta} hm={hm} path={path} color={splitColor[b.split]} lift={0.12} opacity={0.95} />
       })}
-      {selected && <ProfileRibbon key={selKey} meta={meta} hm={hm} start={selected.start} heading={selected.heading} />}
-      {props.plane && <Plane key={props.plane.key} meta={meta} hm={hm} start={props.plane.start} heading={props.plane.heading} />}
+      {selected && <ProfileRibbon key={selKey} meta={meta} hm={hm} start={selected.start} heading={selected.heading} samples={selected.samples} />}
+      {props.plane && <Plane key={props.plane.key} meta={meta} hm={hm} start={props.plane.start} heading={props.plane.heading} samples={props.plane.samples} />}
       {pins?.map((p, i) => <PinMark key={p.key} meta={meta} hm={hm} pin={p} delay={i * 180} />)}
       <OrbitControls
         ref={controls}
