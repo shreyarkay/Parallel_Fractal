@@ -1,5 +1,5 @@
 import * as d3 from 'd3'
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AxisBottom, AxisLeft, ChartFrame, Tooltip } from '../components/chart'
 import { type Predictions, type QueryIndex, useJSON } from '../lib/api'
@@ -7,6 +7,34 @@ import { CONDITIONS, METHODS, conditionLabel, methodColor, methodLabel } from '.
 import { metres } from '../lib/util'
 
 const TOL = 150
+
+/**
+ * The 3,000-dot scatter, drawn once per data/size change. Hover and click are handled by one listener on the
+ * group (reading data-i), so moving the mouse never re-renders the dots.
+ */
+const Dots = memo(function Dots({ w, h, A, B, ca, cb, onTip, onOpen }: {
+  w: number; h: number; A: number[]; B: number[]; ca: string; cb: string
+  onTip: (t: { i: number; x: number; y: number } | null) => void; onOpen: (i: number) => void
+}) {
+  const m = { t: 10, r: 14, b: 40, l: 54 }
+  const size = Math.min(w - m.l - m.r, h - m.t - m.b)
+  const x = d3.scaleLog().domain([5, 60000]).range([m.l, m.l + size]).clamp(true)
+  const y = d3.scaleLog().domain([5, 60000]).range([m.t + size, m.t]).clamp(true)
+  const jitter = (i: number) => 1 + (((i * 2654435761) % 1000) / 1000 - 0.5) * 0.18
+  const idx = (e: React.MouseEvent) => Number((e.target as Element).getAttribute('data-i'))
+  return (
+    <g style={{ cursor: 'pointer' }}
+      onMouseMove={(e) => { const i = idx(e); if (Number.isFinite(i) && (e.target as Element).tagName === 'circle') onTip({ i, x: e.clientX, y: e.clientY }) }}
+      onMouseLeave={() => onTip(null)}
+      onClick={(e) => { const i = idx(e); if (Number.isFinite(i)) onOpen(i) }}>
+      {A.map((ea, i) => {
+        const ha = ea <= TOL, hb = B[i] <= TOL
+        return <circle key={i} data-i={i} cx={x(Math.max(5, ea) * jitter(i))} cy={y(Math.max(5, B[i]) * jitter(i + 7))} r={2.4}
+          fill={ha && hb ? '#b9bdb4' : hb ? cb : ha ? ca : '#d23a2a'} opacity={0.62} />
+      })}
+    </g>
+  )
+}, (p, q) => p.w === q.w && p.h === q.h && p.A === q.A && p.B === q.B && p.ca === q.ca && p.cb === q.cb)
 
 export default function Cases() {
   const [cond, setCond] = useState('combined')
@@ -109,12 +137,10 @@ export default function Cases() {
                     <AxisBottom scale={x} y={m.t + size} ticks={ticks} format={fmt} />
                     <text x={m.l + size} y={m.t + size + 34} textAnchor="end" className="axis-title">{methodLabel(a)} error</text>
                     <text x={m.l + 6} y={m.t + 12} className="axis-title">{methodLabel(b)} error ↑</text>
-                    {A.err.map((ea, i) => (
-                      <circle key={i} cx={x(Math.max(5, ea) * jitter(i))} cy={y(Math.max(5, B.err[i]) * jitter(i + 7))} r={tip?.i === i ? 5 : 2.4}
-                        fill={col(i)} opacity={tip?.i === i ? 1 : 0.62} style={{ cursor: 'pointer' }}
-                        onMouseMove={(e) => setTip({ i, x: e.clientX, y: e.clientY })} onMouseLeave={() => setTip(null)}
-                        onClick={() => navigate(`/match?index=${i}&condition=${cond}`)} />
-                    ))}
+                    <Dots w={w} h={h} A={A.err} B={B.err} ca={methodColor(a)} cb={methodColor(b)}
+                      onTip={setTip} onOpen={(i) => navigate(`/match?index=${i}&condition=${cond}`)} />
+                    {tip && <circle cx={x(Math.max(5, A.err[tip.i]) * jitter(tip.i))} cy={y(Math.max(5, B.err[tip.i]) * jitter(tip.i + 7))} r={5}
+                      fill={col(tip.i)} stroke="#fff" strokeWidth={1.5} pointerEvents="none" />}
                     <text x={x(TOL) - 8} y={m.t + size - 10} textAnchor="end" style={{ fill: 'var(--ink-3)', fontSize: 11 }}>both locate</text>
                     <text x={m.l + size - 6} y={m.t + 16} textAnchor="end" style={{ fill: 'var(--miss)', fontSize: 11 }}>both miss</text>
                   </svg>

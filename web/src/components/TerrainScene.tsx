@@ -1,6 +1,6 @@
-import { OrbitControls } from '@react-three/drei'
-import { Canvas, type ThreeEvent, useFrame, useLoader, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { OrbitControls, PerformanceMonitor } from '@react-three/drei'
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import type { Meta } from '../lib/api'
@@ -40,6 +40,37 @@ export function sampleHeight(meta: Meta, hm: Heightmap, row: number, col: number
   return at(r0, c0) * (1 - fr) * (1 - fc) + at(r0, c0 + 1) * (1 - fr) * fc + at(r0 + 1, c0) * fr * (1 - fc) + at(r0 + 1, c0 + 1) * fr * fc
 }
 
+/** Where a ray meets the terrain: march along the heightfield, then refine. Far cheaper than testing ~600k triangles. */
+function pickTerrain(ray: THREE.Ray, meta: Meta, hm: Heightmap): THREE.Vector3 | null {
+  const wkm = (meta.width * meta.resolution_m) / 1000
+  const hkm = (meta.height * meta.resolution_m) / 1000
+  const top = (hm.max / 1000) * EXAG + 0.01
+  const o = ray.origin, d = ray.direction
+  if (d.y >= 0) return null
+  const t0 = Math.max(0, (top - o.y) / d.y)
+  const t1 = (-0.02 - o.y) / d.y
+  const p = new THREE.Vector3()
+  const below = (t: number) => {
+    ray.at(t, p)
+    const col = (p.x / wkm + 0.5) * meta.width
+    const row = (p.z / hkm + 0.5) * meta.height
+    if (col < 0 || row < 0 || col >= meta.width || row >= meta.height) return false
+    return p.y <= (sampleHeight(meta, hm, row, col) / 1000) * EXAG
+  }
+  const step = 0.12
+  let prev = t0
+  for (let t = t0; t <= t1; t += step) {
+    if (below(t)) {
+      let a = prev, b = t
+      for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (below(m)) b = m; else a = m }
+      ray.at(b, p)
+      return p.clone()
+    }
+    prev = t
+  }
+  return null
+}
+
 function Terrain({ meta, hm, onHover, onPick }: {
   meta: Meta; hm: Heightmap
   onHover?: (p: { row: number; col: number; elev: number } | null) => void
@@ -58,32 +89,67 @@ function Terrain({ meta, hm, onHover, onPick }: {
     g.rotateX(-Math.PI / 2)
     return g
   }, [meta, hm])
-  const toPx = (p: THREE.Vector3) => {
+  const { camera, gl } = useThree()
+  const cb = useRef({ onHover, onPick })
+  cb.current = { onHover, onPick }
+
+  // Picking with native listeners: at most one heightfield query per animation frame, none while dragging.
+  useEffect(() => {
+    const el = gl.domElement
+    const rc = new THREE.Raycaster()
+    const ndc = new THREE.Vector2()
     const wkm = (meta.width * meta.resolution_m) / 1000
     const hkm = (meta.height * meta.resolution_m) / 1000
-    return { row: (p.z / hkm + 0.5) * meta.height, col: (p.x / wkm + 0.5) * meta.width }
-  }
-  const down = useRef<{ x: number; y: number } | null>(null)
+    const toPx = (p: THREE.Vector3) => ({ row: (p.z / hkm + 0.5) * meta.height, col: (p.x / wkm + 0.5) * meta.width })
+    const pick = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect()
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+      rc.setFromCamera(ndc, camera)
+      return pickTerrain(rc.ray, meta, hm)
+    }
+    let raf = 0
+    let last: PointerEvent | null = null
+    let down: { x: number; y: number } | null = null
+    let hovering = false
+    const move = (e: PointerEvent) => {
+      if (!cb.current.onHover || e.buttons) return
+      last = e
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        const p = last && pick(last)
+        if (p) { const { row, col } = toPx(p); hovering = true; cb.current.onHover?.({ row, col, elev: sampleHeight(meta, hm, row, col) }) }
+        else if (hovering) { hovering = false; cb.current.onHover?.(null) }
+      })
+    }
+    const leave = () => { if (hovering) { hovering = false; cb.current.onHover?.(null) } }
+    const pd = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY } }
+    const pu = (e: PointerEvent) => {
+      if (down && cb.current.onPick && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) {
+        const p = pick(e)
+        if (p) cb.current.onPick(toPx(p))
+      }
+      down = null
+    }
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerleave', leave)
+    el.addEventListener('pointerdown', pd)
+    el.addEventListener('pointerup', pu)
+    return () => {
+      cancelAnimationFrame(raf)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerleave', leave)
+      el.removeEventListener('pointerdown', pd)
+      el.removeEventListener('pointerup', pu)
+    }
+  }, [gl, camera, meta, hm])
+
   return (
-    <mesh
-      geometry={geom}
-      onPointerMove={(e: ThreeEvent<PointerEvent>) => {
-        const { row, col } = toPx(e.point)
-        onHover?.({ row, col, elev: sampleHeight(meta, hm, row, col) })
-      }}
-      onPointerOut={() => onHover?.(null)}
-      onPointerDown={(e) => { down.current = { x: e.clientX, y: e.clientY } }}
-      onPointerUp={(e: ThreeEvent<PointerEvent>) => {
-        const d = down.current
-        if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) onPick?.(toPx(e.point))
-        down.current = null
-      }}
-    >
+    <mesh geometry={geom} raycast={() => null}>
       <meshStandardMaterial map={tex} roughness={0.95} metalness={0} />
     </mesh>
   )
 }
-
 function Drape({ meta, hm, path, color, width = 2, lift = 0.08, opacity = 1, progress = 1 }: {
   meta: Meta; hm: Heightmap; path: [number, number][]; color: string; width?: number; lift?: number; opacity?: number; progress?: number
 }) {
@@ -234,7 +300,7 @@ export interface TerrainSceneProps {
   zoom?: number
 }
 
-export default function TerrainScene(props: TerrainSceneProps) {
+function TerrainScene(props: TerrainSceneProps) {
   const { meta, hm, mode, showBlocks, selected, pins, focus } = props
   const controls = useRef<OrbitControlsImpl>(null)
   const [interacted, setInteracted] = useState(false)
@@ -242,8 +308,10 @@ export default function TerrainScene(props: TerrainSceneProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [meta, hm, focus?.[0], focus?.[1]])
   const [progress, setProgress] = useState(1)
+  const [dpr, setDpr] = useState(() => Math.min(1.5, window.devicePixelRatio || 1))
+  const selKey = selected ? `${selected.start[0]},${selected.start[1]},${selected.heading}` : ''
   useEffect(() => {
-    if (!selected) return
+    if (!selKey) return
     setProgress(0)
     const t0 = performance.now()
     let raf = 0
@@ -254,23 +322,20 @@ export default function TerrainScene(props: TerrainSceneProps) {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [selected])
+  }, [selKey])
   const splitColor = { train: '#9aa39b', val: '#e0a21a', test: '#2a45c9' } as const
   return (
     <Canvas
       camera={{ position: HOME_POS.toArray(), fov: 30, near: 0.5, far: 900 }}
-      dpr={[1, 2]}
+      dpr={dpr}
       gl={{ antialias: true, alpha: true }}
       onPointerDown={() => setInteracted(true)}
     >
+      <PerformanceMonitor onDecline={() => setDpr(1)} />
       <fog attach="fog" args={['#ffffff', 170, 360]} />
       <hemisphereLight args={['#ffffff', '#b8b3a6', 1.25]} />
       <directionalLight position={[-60, 80, -40]} intensity={1.5} />
       <Terrain meta={meta} hm={hm} onHover={props.onHover} onPick={props.onPick} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <planeGeometry args={[(meta.width * meta.resolution_m) / 1000 + 400, (meta.height * meta.resolution_m) / 1000 + 400]} />
-        <meshBasicMaterial color="#dfe5e2" transparent opacity={0.0} />
-      </mesh>
       {showBlocks && meta.blocks.map((b) => {
         const s = b.size
         const path: [number, number][] = [[b.row, b.col], [b.row, b.col + s], [b.row + s, b.col + s], [b.row + s, b.col], [b.row, b.col]]
@@ -294,3 +359,5 @@ export default function TerrainScene(props: TerrainSceneProps) {
     </Canvas>
   )
 }
+
+export default memo(TerrainScene)

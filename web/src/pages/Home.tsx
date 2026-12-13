@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getJSON, type Meta, type QueryIndex, useMeta, useResults } from '../lib/api'
 import { HEADING_NAMES, methodLabel } from '../lib/methods'
@@ -78,6 +78,10 @@ export default function Home() {
     return best >= 0 ? { index: best, dist: bd * 30 } : null
   }, [picked, queries, meta])
 
+  // stable props, so hovering the map does not re-render the 3D scene
+  const selected = useMemo(() => (picked ? { start: picked.start, heading: picked.heading } : null), [picked])
+  const onPick = useCallback((p: { row: number; col: number }) => { extract([p.row, p.col], heading) }, [heading]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const hoverBlock = meta && hover ? blockAt(meta, hover.row, hover.col) : undefined
   const ll = meta && hover ? pxToLonLat(meta, hover.row, hover.col) : null
   const c = meta?.corners_lonlat
@@ -92,9 +96,9 @@ export default function Home() {
               hm={hm}
               mode={mode}
               showBlocks
-              selected={picked ? { start: picked.start, heading: picked.heading } : null}
+              selected={selected}
               onHover={setHover}
-              onPick={(p) => extract([p.row, p.col], heading)}
+              onPick={onPick}
             />
           </Suspense>
         )}
