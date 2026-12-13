@@ -39,8 +39,8 @@ With a clean sensor, simply comparing heights point by point is hard to beat. Wh
 fingerprint pulls ahead. The model is 2.3 MB and answers in about **0.7 ms per query on an ordinary laptop CPU**, no GPU needed.
 
 <div align="center">
-<img src="docs/media/demo.gif" width="820" alt="Live demo: eight methods guess where a corrupted test flight is; only the learned model lands on it">
-<br><sub>The live demo: with everything wrong at once, seven methods miss by kilometres; TerrainMatch lands 65 m from the truth.</sub>
+<img src="docs/media/demo.gif" width="820" alt="Live demo: pick a start, a direction and a distance; the aircraft flies it and each method guesses where it started">
+<br><sub>The live demo: a 12 km flight west with every sensor problem at once. The reading is cut into 3.8 km pieces that must agree on one spot.</sub>
 </div>
 
 ## Try it
@@ -59,7 +59,7 @@ and works completely offline. The trained models are included, so there's nothin
 | Tab | What you see |
 |---|---|
 | **Terrain** | The study area in 3D: the Western Ghats and coastal Karnataka, from Copernicus 30 m satellite data |
-| **Live demo** | Pick a spot and a sensor problem, watch the aircraft fly it, and see where every method thinks it is |
+| **Live demo** | Pick a start, a direction (8 compass points) and a distance (3.8 to 21 km) and a sensor problem, watch the aircraft fly it, and see where every method thinks it started |
 | **How it works** | The four steps, with live sliders that damage a real measurement |
 | **Measurement** | From terrain to a measurement: place a track on any block and see the profile and its error |
 | **The model** | The network, its training curves, the embedding space and the model card |
@@ -70,6 +70,10 @@ and works completely offline. The trained models are included, so there's nothin
 The full research dashboard (detailed matching lab, model internals, every method and variant) is kept at the git tag `dashboard-full`.
 
 ![The 3D terrain view](docs/screenshots/home.jpg)
+
+| How it works | Results | The model |
+|---|---|---|
+| ![How it works](docs/screenshots/how.jpg) | ![Results](docs/screenshots/results.jpg) | ![The model](docs/screenshots/model.jpg) |
 
 <details>
 <summary><b>For the technically curious</b></summary>
