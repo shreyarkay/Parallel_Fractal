@@ -195,7 +195,7 @@ function ProfileRibbon({ meta, hm, start, heading, samples }: {
   meta: Meta; hm: Heightmap; start: [number, number]; heading: number; samples?: number
 }) {
   const N = samples ?? meta.profile.samples
-  // the flight path as a raised cord hugging the ground: a soft white cord that reads on any terrain
+  // the flight path as a raised cord hugging the ground: a terracotta cord, the same colour as the sensor reading in the chart
   const RADIAL = 8
   const geom = useMemo(() => {
     const th = (heading * Math.PI) / 4
@@ -223,7 +223,7 @@ function ProfileRibbon({ meta, hm, start, heading, samples }: {
   })
   return (
     <group>
-      <mesh geometry={geom.sleeve} renderOrder={1}><meshBasicMaterial color="#ffffff" transparent opacity={0.95} depthWrite={false} /></mesh>
+      <mesh geometry={geom.sleeve} renderOrder={1}><meshBasicMaterial color="#c4622d" /></mesh>
     </group>
   )
 }
