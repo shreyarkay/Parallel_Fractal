@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChartFrame } from '../components/chart'
 import { type ResultRow, useResults } from '../lib/api'
@@ -6,7 +6,7 @@ import { methodColor } from '../lib/methods'
 import { OURS, SIMPLE_CONDITIONS, SIMPLE_METHODS } from '../lib/simple'
 import { CLASSIC, bestOf, pick } from '../lib/summary'
 
-const pc = (v?: number) => (v == null ? 'â€“' : `${(v * 100).toFixed(1)}%`)
+const pc = (v?: number) => (v == null ? '–' : `${(v * 100).toFixed(1)}%`)
 
 /** Grouped bars: one group per sensor condition, one bar per method. Hover a group to read the numbers. */
 function Bars({ rows }: { rows: ResultRow[] }) {
@@ -14,7 +14,7 @@ function Bars({ rows }: { rows: ResultRow[] }) {
   return (
     <ChartFrame height={360}>
       {(w, h) => {
-        const m = { t: 16, r: 8, b: 54, l: 44 }
+        const m = { t: 22, r: 8, b: 54, l: 44 }
         const iw = w - m.l - m.r, ih = h - m.t - m.b
         const gw = iw / SIMPLE_CONDITIONS.length
         const bw = Math.min(26, (gw * 0.78) / SIMPLE_METHODS.length)
@@ -39,11 +39,12 @@ function Bars({ rows }: { rows: ResultRow[] }) {
                     return (
                       <g key={mm.key}>
                         <rect x={x0 + i * bw + 1} y={y(v)} width={bw - 2} height={Math.max(0, y(0) - y(v))} rx={2} fill={methodColor(mm.key)} />
-                        {on && <text x={x0 + i * bw + bw / 2} y={y(v) - 5} textAnchor="middle" className="bar-v">{Math.round(v * 100)}</text>}
+                        <text x={x0 + i * bw + bw / 2} y={y(v) - 5} textAnchor="middle" className={`bar-v${mm.key === OURS ? ' ours' : ''}${on ? ' on' : ''}`}>{Math.round(v * 100)}</text>
                       </g>
                     )
                   })}
                   <text x={gx + gw / 2} y={h - m.b + 20} textAnchor="middle" className="axis-c">{c.label}</text>
+                  <text x={gx + gw / 2} y={h - m.b + 36} textAnchor="middle" className="axis-n">{c.note}</text>
                 </g>
               )
             })}
@@ -92,7 +93,7 @@ export default function SimpleResults() {
       <section className="section">
         <div className="section-head">
           <h2 className="section-title">Flights found, for each kind of sensor problem</h2>
-          <p>Higher is better. Hover a group to see the numbers.</p>
+          <p>Each bar is the % of the 3,000 test flights that method found. Higher is better.</p>
         </div>
         <div className="legend" style={{ marginBottom: 10 }}>
           {SIMPLE_METHODS.map((m) => (
@@ -101,7 +102,52 @@ export default function SimpleResults() {
           ))}
         </div>
         {rows.length ? <Bars rows={rows} /> : <div className="skeleton" style={{ height: 360 }} />}
+        {comb && combC && (
+          <p className="read-note"><b>How to read it:</b> under <b>Everything at once</b>, the purple bar (our model) is{' '}
+            {Math.round(comb.top1_accuracy * 100)}, so it found about {Math.round(comb.top1_accuracy * 3000).toLocaleString()} of the 3,000
+            flights. The best classical bar is {Math.round(combC.top1_accuracy * 100)}, about {Math.round(combC.top1_accuracy * 3000).toLocaleString()} flights.
+            That is {Math.round((comb.top1_accuracy - combC.top1_accuracy) * 3000)} more aircraft found.</p>
+        )}
       </section>
+
+      {rows.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <h2 className="section-title">The same numbers as a table</h2>
+            <p>Flights found out of 3,000 (and %). Bold is the best in each column.</p>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="data simple-table">
+              <thead>
+                <tr><th>Method</th>{SIMPLE_CONDITIONS.map((c) => <th key={c.key} className="num">{c.label}</th>)}<th className="num">Typical error*</th></tr>
+              </thead>
+              <tbody>
+                {SIMPLE_METHODS.map((mm) => (
+                  <tr key={mm.key} className={mm.key === OURS ? 'ours' : ''}>
+                    <td><span className="dot" style={{ background: methodColor(mm.key) }} />{mm.name} <span className="muted">� {mm.kind}</span></td>
+                    {SIMPLE_CONDITIONS.map((c) => {
+                      const v = pick(rows, 'test', c.key, mm.key)?.top1_accuracy
+                      const best = Math.max(...SIMPLE_METHODS.map((x) => pick(rows, 'test', c.key, x.key)?.top1_accuracy ?? 0))
+                      return (
+                        <td key={c.key} className="num" style={{ fontWeight: v === best ? 700 : 400 }}>
+                          {v == null ? '�' : <>{Math.round(v * 3000).toLocaleString()} <span className="muted">({pc(v)})</span></>}
+                        </td>
+                      )
+                    })}
+                    <td className="num">{(() => {
+                      const e = pick(rows, 'test', 'combined', mm.key)?.median_localization_error_m
+                      return e == null ? '�' : e < 1000 ? `${Math.round(e)} m` : `${(e / 1000).toFixed(1)} km`
+                    })()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="small muted" style={{ marginTop: 8 }}>
+            * With everything going wrong at once: the median distance between the guess and the real position. Half of the flights are closer than this.
+          </p>
+        </section>
+      )}
 
       {comb && combC && ours('clean') && classic('clean') && ours('keep25') && classic('keep25') && cnn('combined') && (
         <section className="section">
@@ -130,7 +176,7 @@ export default function SimpleResults() {
       )}
 
       <div style={{ display: 'flex', gap: 10, marginTop: 36 }}>
-        <Link to="/demo" className="btn accent">â–¶ Watch it live</Link>
+        <Link to="/demo" className="btn accent">▶ Watch it live</Link>
         <Link to="/how" className="btn ghost">How it works</Link>
       </div>
     </div>

@@ -152,6 +152,18 @@ export default function HowItWorks() {
                 { key: 'm', label: 'Measured', values: measured.y, color: '#f0612e', width: 1.7, mask: p.keep < 1 ? measured.mask : undefined },
               ]} />
             ) : <p className="notice">This line crosses the sea. Click somewhere else on the map.</p>}
+            {clean && measured && (() => {
+              const kept = measured.mask ? measured.mask.filter(Boolean).length : N
+              const diffs = measured.y.map((v, i) => Math.abs(v - clean[i])).filter((_, i) => !measured.mask || measured.mask[i])
+              const avg = diffs.reduce((a, b) => a + b, 0) / Math.max(1, diffs.length)
+              return (
+                <div className="readout">
+                  <div><div className="v">{Math.round(Math.max(...clean) - Math.min(...clean))} m</div><div className="k">height change along the line</div></div>
+                  <div><div className="v">{avg.toFixed(1)} m</div><div className="k">average sensor error per reading</div></div>
+                  <div><div className="v">{kept} / {N}</div><div className="k">readings that arrived</div></div>
+                </div>
+              )
+            })()}
             <div className="sliders">
               <Slider label="Noise" hint="each reading a bit off" value={p.sigma} min={0} max={30} step={1} unit=" m" onChange={(v) => setP({ ...p, sigma: v })} />
               <Slider label="Readings kept" hint="some go missing" value={Math.round(p.keep * 100)} min={10} max={100} step={5} unit=" %" onChange={(v) => setP({ ...p, keep: v / 100 })} />
