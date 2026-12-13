@@ -195,7 +195,7 @@ function ProfileRibbon({ meta, hm, start, heading, samples }: {
   meta: Meta; hm: Heightmap; start: [number, number]; heading: number; samples?: number
 }) {
   const N = samples ?? meta.profile.samples
-  // the flight path as a raised cord hugging the ground: dark core inside a white sleeve, visible on any terrain
+  // the flight path as a raised cord hugging the ground: a soft white cord that reads on any terrain
   const RADIAL = 8
   const geom = useMemo(() => {
     const th = (heading * Math.PI) / 4
@@ -209,24 +209,21 @@ function ProfileRibbon({ meta, hm, start, heading, samples }: {
     }
     const curve = new THREE.CatmullRomCurve3(pts)
     return {
-      core: new THREE.TubeGeometry(curve, N - 1, 0.13, RADIAL, false),
-      sleeve: new THREE.TubeGeometry(curve, N - 1, 0.24, RADIAL, false),
+      sleeve: new THREE.TubeGeometry(curve, N - 1, 0.2, RADIAL, false),
     }
   }, [meta, hm, start, heading, N])
-  useEffect(() => () => { geom.core.dispose(); geom.sleeve.dispose() }, [geom])
+  useEffect(() => () => { geom.sleeve.dispose() }, [geom])
   const t0 = useRef(0)
   useEffect(() => { t0.current = performance.now() }, [geom])
   // draw-in animation runs inside the render loop, so it never re-renders the React tree
   useFrame(() => {
     const p = Math.min(1, (performance.now() - t0.current) / 900)
     const n = Math.round((N - 1) * (1 - Math.pow(1 - p, 3))) * RADIAL * 6
-    geom.core.setDrawRange(0, n)
     geom.sleeve.setDrawRange(0, n)
   })
   return (
     <group>
-      <mesh geometry={geom.sleeve} renderOrder={1}><meshBasicMaterial color="#ffffff" transparent opacity={0.85} depthWrite={false} /></mesh>
-      <mesh geometry={geom.core} renderOrder={2}><meshBasicMaterial color="#1d2430" transparent opacity={1} /></mesh>
+      <mesh geometry={geom.sleeve} renderOrder={1}><meshBasicMaterial color="#ffffff" transparent opacity={0.95} depthWrite={false} /></mesh>
     </group>
   )
 }
