@@ -76,7 +76,7 @@ export default function LineChart({
                 const dim = focus && focus !== s.key
                 return (
                   <g key={s.key} opacity={dim ? 0.15 : 1} style={{ transition: 'opacity .2s' }}>
-                    <path className={s.dash ? undefined : 'lc-line'} d={line(s.points) ?? ''} fill="none" stroke={s.color} strokeWidth={s.width ?? (s.emphasis ? 2.4 : 1.6)} strokeDasharray={s.dash} strokeLinejoin="round" />
+                    <path d={line(s.points) ?? ''} fill="none" stroke={s.color} strokeWidth={s.width ?? (s.emphasis ? 2.4 : 1.6)} strokeDasharray={s.dash} strokeLinejoin="round" />
                     {dots && s.points.map(([px, py]) => (
                       <circle key={px} cx={x(px)} cy={y(py)} r={hover?.x === px ? 3.8 : s.emphasis ? 2.8 : 2.2} fill={hover?.x === px ? 'var(--surface)' : s.color} stroke={s.color} strokeWidth={1.4} />
                     ))}

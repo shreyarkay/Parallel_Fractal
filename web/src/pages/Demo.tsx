@@ -6,7 +6,6 @@ import { getJSON, type MatchResponse, postMatch, type QueryIndex, useMeta } from
 import { HEADING_NAMES, METHODS, methodColor, methodLabel } from '../lib/methods'
 import { featured } from '../lib/summary'
 import { fmtLonLat, pxToLonLat } from '../lib/util'
-import Radar from '../bits/Radar'
 
 const SCENARIOS = [
   { key: 'clean', label: 'Clean', note: 'a perfect altimeter' },
@@ -169,9 +168,6 @@ export default function Demo() {
                   : `${order.filter(([, r]) => r.hit).length} of ${order.length} methods located it within 150 m.`}
               </div>
             </div>
-            {!flight.error && (!m || flight.step < 2) && (
-              <div className="demo-radar"><Radar color="#2a45c9" backgroundColor="#f4f6ff" speed={1.6} ringCount={3} spokeCount={8} targets={3} clutter={0.15} mouseInteraction={false} grain={0} /></div>
-            )}
           </div>
           {m && flight.step >= 1 && (
             <ProfileChart height={110} compact animateKey={`d-${flight.index}-${flight.condition}`} series={[

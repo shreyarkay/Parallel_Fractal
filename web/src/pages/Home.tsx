@@ -3,13 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { getJSON, type Meta, type QueryIndex, useMeta, useResults } from '../lib/api'
 import { HEADING_NAMES, methodLabel } from '../lib/methods'
 import { CLASSIC, availableAlgorithms, bestOf, featured, pick } from '../lib/summary'
-import { fmtLonLat, pct, pxToLonLat } from '../lib/util'
+import { fmtLonLat, num, pct, pxToLonLat } from '../lib/util'
 import ProfileChart from '../components/ProfileChart'
 import TerrainScene, { type Heightmap, loadHeightmap } from '../components/TerrainScene'
-import CountUp from '../bits/CountUp'
-import DecryptedText from '../bits/DecryptedText'
-import Magnet from '../bits/Magnet'
-import ShinyText from '../bits/ShinyText'
 
 interface Picked { start: [number, number]; heading: number; profile: (number | null)[]; valid: boolean }
 
@@ -107,7 +103,7 @@ export default function Home() {
 
       <section className="home-copy fade-in">
         <div className="coords">
-          {c ? <DecryptedText text={`${c.sw[1].toFixed(2)}–${c.nw[1].toFixed(2)}° N · ${c.nw[0].toFixed(2)}–${c.ne[0].toFixed(2)}° E`} animateOn="view" sequential speed={28} characters="0123456789.–°NE" /> : ' '}
+          {c ? `${c.sw[1].toFixed(2)}–${c.nw[1].toFixed(2)}° N · ${c.nw[0].toFixed(2)}–${c.ne[0].toFixed(2)}° E` : ' '}
         </div>
         <h1>Navigation by the <em>shape</em> of the land</h1>
         <p className="lede">
@@ -115,10 +111,10 @@ export default function Home() {
           30 m terrain model of coastal Karnataka and the Western Ghats.
         </p>
         <div className="facts">
-          <div className="fact"><div className="v"><CountUp to={98} duration={1.6} delay={0.5} /> × <CountUp to={100} duration={1.6} delay={0.5} /> km</div><div className="k">Copernicus GLO-30 terrain</div></div>
-          <div className="fact"><div className="v"><CountUp to={295704} separator="," duration={2.2} delay={0.6} /></div><div className="k">reference profiles per split</div></div>
-          <div className="fact"><div className="v"><CountUp to={3000} separator="," duration={1.8} delay={0.7} /></div><div className="k">held-out test queries</div></div>
-          <div className="fact"><div className="v">{results ? <CountUp to={availableAlgorithms(results.rows).length} duration={1.2} delay={0.8} /> : '–'}</div><div className="k">matching methods compared</div></div>
+          <div className="fact"><div className="v">98 × 100 km</div><div className="k">Copernicus GLO-30 terrain</div></div>
+          <div className="fact"><div className="v">{num(295704)}</div><div className="k">reference profiles per split</div></div>
+          <div className="fact"><div className="v">3,000</div><div className="k">held-out test queries</div></div>
+          <div className="fact"><div className="v">{results ? availableAlgorithms(results.rows).length : '–'}</div><div className="k">matching methods compared</div></div>
         </div>
         {headline && (
           <p className="headline-result">
@@ -129,9 +125,9 @@ export default function Home() {
           </p>
         )}
         <div className="home-actions">
-          <Magnet padding={60} magnetStrength={3}><Link to="/demo" className="btn accent">▶ <ShinyText text="Live demo" color="#ffffff" shineColor="#ffd2bf" speed={2.6} /></Link></Magnet>
-          <Magnet padding={50} magnetStrength={4}><Link to="/match" className="btn ghost">Open the matching lab</Link></Magnet>
-          <Magnet padding={50} magnetStrength={4}><Link to="/findings" className="btn ghost">Read the findings</Link></Magnet>
+          <Link to="/demo" className="btn accent">▶ Live demo</Link>
+          <Link to="/match" className="btn ghost">Open the matching lab</Link>
+          <Link to="/findings" className="btn ghost">Read the findings</Link>
         </div>
       </section>
 

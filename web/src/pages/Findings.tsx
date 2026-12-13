@@ -1,11 +1,9 @@
-import type { ReactNode } from 'react'
+﻿import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { type ResultRow, useResults } from '../lib/api'
 import { conditionLabel, methodColor, methodLabel } from '../lib/methods'
 import { CLASSIC, LEARNED, bestOf, featured, pick } from '../lib/summary'
 import { pct } from '../lib/util'
-import ScrollReveal from '../bits/ScrollReveal'
-import SpotlightCard from '../bits/SpotlightCard'
 
 const pp = (a: number, b: number) => `${a - b >= 0 ? '+' : '−'}${Math.abs((a - b) * 100).toFixed(1)}`
 
@@ -32,12 +30,10 @@ function Finding({ n, stat, statLabel, bars, title, children }: {
   return (
     <section className="frow">
       <div className="fside">
-        <SpotlightCard theme="light" spotlightColor="rgba(42, 69, 201, 0.16)" className="spot">
-          <div className="fn">{String(n).padStart(2, '0')}</div>
-          <div className="fstat">{stat}</div>
-          <div className="fstat-l">{statLabel}</div>
-          {bars && <Bars bars={bars} />}
-        </SpotlightCard>
+        <div className="fn">{String(n).padStart(2, '0')}</div>
+        <div className="fstat">{stat}</div>
+        <div className="fstat-l">{statLabel}</div>
+        {bars && <Bars bars={bars} />}
       </div>
       <div className="fbody">
         <h2>{title}</h2>
@@ -73,14 +69,6 @@ export default function Findings() {
         <h1 className="page-title">What we <em className="serif">found</em></h1>
         <p className="lede">Conclusions from the held-out test split: 3,000 queries the models never saw. Every number on this page is read from the experiment outputs.</p>
       </header>
-
-      {comb?.le && comb.cl && (
-        <div className="statement">
-          <ScrollReveal mode="scrub" effect="rise" baseOpacity={0.12} blurStrength={6} baseRotation={0} wordAnimationEnd="bottom 38%">
-            {`Under noise, gaps, bias and drift together, the ${methodLabel(comb.le.algorithm).toLowerCase().replace('cnn', 'CNN')} locates ${pct(comb.le.top1_accuracy)} of unseen flights within 150 m. The best classical method locates ${pct(comb.cl.top1_accuracy)}.`}
-          </ScrollReveal>
-        </div>
-      )}
 
       <div className="findings">
         {t('clean', 'mse_raw') && t('clean', 'ncc') && (
