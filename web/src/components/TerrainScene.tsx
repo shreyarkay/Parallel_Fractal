@@ -195,55 +195,38 @@ function ProfileRibbon({ meta, hm, start, heading, samples }: {
   meta: Meta; hm: Heightmap; start: [number, number]; heading: number; samples?: number
 }) {
   const N = samples ?? meta.profile.samples
+  // the flight path as a raised cord hugging the ground: dark core inside a white sleeve, visible on any terrain
+  const RADIAL = 8
   const geom = useMemo(() => {
     const th = (heading * Math.PI) / 4
     const sp = meta.profile.spacing_m / meta.resolution_m
-    const top: THREE.Vector3[] = []
+    const pts: THREE.Vector3[] = []
     for (let i = 0; i < N; i++) {
       const r = start[0] + i * sp * Math.sin(th)
       const c = start[1] + i * sp * Math.cos(th)
-      top.push(worldOf(meta, r, c, sampleHeight(meta, hm, r, c)))
+      const p = worldOf(meta, r, c, sampleHeight(meta, hm, r, c))
+      pts.push(p.setY(p.y + 0.35))
     }
-    const verts: number[] = []
-    const idx: number[] = []
-    top.forEach((p, i) => {
-      verts.push(p.x, p.y + 0.05, p.z, p.x, p.y + 1.6, p.z)
-      if (i > 0) {
-        const a = (i - 1) * 2
-        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
-      }
-    })
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3))
-    const alpha: number[] = []
-    top.forEach(() => alpha.push(0.85, 0.1))
-    g.setAttribute('alpha', new THREE.Float32BufferAttribute(alpha, 1))
-    g.setIndex(idx)
-    return { g, top }
+    const curve = new THREE.CatmullRomCurve3(pts)
+    return {
+      core: new THREE.TubeGeometry(curve, N - 1, 0.13, RADIAL, false),
+      sleeve: new THREE.TubeGeometry(curve, N - 1, 0.24, RADIAL, false),
+    }
   }, [meta, hm, start, heading, N])
-  const mat = useMemo(() => new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { color: { value: new THREE.Color('#ffffff') } },
-    vertexShader: 'attribute float alpha; varying float vA; void main(){ vA = alpha; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 color; varying float vA; void main(){ gl_FragColor = vec4(color, vA); }',
-  }), [])
-  const line = useMemo(() => {
-    const g = new THREE.BufferGeometry().setFromPoints(geom.top.map((p) => p.clone().setY(p.y + 0.06)))
-    return new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#5b8fc7' }))
-  }, [geom])
-  // draw-in animation runs inside the render loop, so it never re-renders the React tree
+  useEffect(() => () => { geom.core.dispose(); geom.sleeve.dispose() }, [geom])
   const t0 = useRef(0)
   useEffect(() => { t0.current = performance.now() }, [geom])
+  // draw-in animation runs inside the render loop, so it never re-renders the React tree
   useFrame(() => {
     const p = Math.min(1, (performance.now() - t0.current) / 900)
-    const e = 1 - Math.pow(1 - p, 3)
-    geom.g.setDrawRange(0, Math.max(0, Math.round((N - 1) * e)) * 6)
-    line.geometry.setDrawRange(0, Math.max(2, Math.round(N * e)))
+    const n = Math.round((N - 1) * (1 - Math.pow(1 - p, 3))) * RADIAL * 6
+    geom.core.setDrawRange(0, n)
+    geom.sleeve.setDrawRange(0, n)
   })
   return (
     <group>
-      <mesh geometry={geom.g} material={mat} />
-      <primitive object={line} />
+      <mesh geometry={geom.sleeve} renderOrder={1}><meshBasicMaterial color="#ffffff" transparent opacity={0.85} depthWrite={false} /></mesh>
+      <mesh geometry={geom.core} renderOrder={2}><meshBasicMaterial color="#1d2430" transparent opacity={1} /></mesh>
     </group>
   )
 }

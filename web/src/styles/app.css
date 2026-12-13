@@ -484,3 +484,11 @@ html body .btn.accent { background: #a8d3ff; border-color: #86b9ee; color: #1630
 html body .btn.accent:hover:not(:disabled) { background: #93c6fb; }
 html body .btn.accent:disabled { background: #e3effb; border-color: #cfe6ff; color: #7f93a8; }
 html body .dlen input[type='range'] { accent-color: #86b9ee; }
+/* ---------- Quiet ink controls (replaces the light-blue fills) ---------- */
+html body .dnum, html body .how .step-n { background: transparent; color: var(--ink-3); border: 1px solid var(--rule); font-weight: 500; }
+html body .chip[aria-pressed='true'], html body .scen button[aria-pressed='true'], html body .compass button[aria-pressed='true'] {
+  background: #ffffff; border-color: var(--ink); color: var(--ink); box-shadow: inset 0 0 0 0.5px var(--ink); font-weight: 600; }
+html body .btn.accent { background: #ffffff; border: 1.5px solid var(--ink); color: var(--ink); font-weight: 600; }
+html body .btn.accent:hover:not(:disabled) { background: #f3f6f9; filter: none; }
+html body .btn.accent:disabled { background: #ffffff; border-color: var(--rule); color: var(--ink-4); }
+html body .dlen input[type='range'] { accent-color: var(--ink-2); }
