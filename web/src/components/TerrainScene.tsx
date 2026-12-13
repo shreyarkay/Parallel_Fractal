@@ -175,8 +175,8 @@ function Drape({ meta, hm, path, color, width = 2, lift = 0.08, opacity = 1, pro
   return <primitive object={line.obj} />
 }
 
-function ProfileRibbon({ meta, hm, start, heading, progress }: {
-  meta: Meta; hm: Heightmap; start: [number, number]; heading: number; progress: number
+function ProfileRibbon({ meta, hm, start, heading }: {
+  meta: Meta; hm: Heightmap; start: [number, number]; heading: number
 }) {
   const geom = useMemo(() => {
     const th = (heading * Math.PI) / 4
@@ -210,12 +210,19 @@ function ProfileRibbon({ meta, hm, start, heading, progress }: {
     vertexShader: 'attribute float alpha; varying float vA; void main(){ vA = alpha; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: 'uniform vec3 color; varying float vA; void main(){ gl_FragColor = vec4(color, vA); }',
   }), [])
-  useEffect(() => { geom.g.setDrawRange(0, Math.max(0, Math.round((meta.profile.samples - 1) * progress)) * 6) }, [geom, progress, meta])
   const line = useMemo(() => {
     const g = new THREE.BufferGeometry().setFromPoints(geom.top.map((p) => p.clone().setY(p.y + 0.06)))
     return new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#f0612e' }))
   }, [geom])
-  useEffect(() => { line.geometry.setDrawRange(0, Math.max(2, Math.round(meta.profile.samples * progress))) }, [line, progress, meta])
+  // draw-in animation runs inside the render loop, so it never re-renders the React tree
+  const t0 = useRef(0)
+  useEffect(() => { t0.current = performance.now() }, [geom])
+  useFrame(() => {
+    const p = Math.min(1, (performance.now() - t0.current) / 900)
+    const e = 1 - Math.pow(1 - p, 3)
+    geom.g.setDrawRange(0, Math.max(0, Math.round((meta.profile.samples - 1) * e)) * 6)
+    line.geometry.setDrawRange(0, Math.max(2, Math.round(meta.profile.samples * e)))
+  })
   return (
     <group>
       <mesh geometry={geom.g} material={mat} />
@@ -270,6 +277,14 @@ function CameraRig({ meta, hm, mode, controls, focus, zoom = 1 }: { meta: Meta; 
       look.current = mode === '2d' ? MAP_TARGET.clone() : HOME_TARGET.clone()
     }
   }, [mode, focus, zoom])
+  // the moment the user grabs the map, stop steering the camera so it is theirs
+  useEffect(() => {
+    const c = controls.current
+    if (!c) return
+    const stop = () => { target.current = null }
+    c.addEventListener('start', stop)
+    return () => c.removeEventListener('start', stop)
+  }, [controls])
   useFrame((_, dt) => {
     // optional external driver (used to record the showcase video); inert in normal use
     const drv = (window as unknown as { __terrainDriver?: (c: object) => void }).__terrainDriver
@@ -282,7 +297,7 @@ function CameraRig({ meta, hm, mode, controls, focus, zoom = 1 }: { meta: Meta; 
     camera.position.lerp(target.current, k)
     controls.current?.target.lerp(look.current, k)
     controls.current?.update()
-    if (camera.position.distanceTo(target.current) < 0.05) target.current = null
+    if (camera.position.distanceTo(target.current) < 0.5) target.current = null
   })
   return null
 }
@@ -307,22 +322,8 @@ function TerrainScene(props: TerrainSceneProps) {
   const focusVec = useMemo(() => (focus ? worldOf(meta, focus[0], focus[1], sampleHeight(meta, hm, focus[0], focus[1])) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [meta, hm, focus?.[0], focus?.[1]])
-  const [progress, setProgress] = useState(1)
   const [dpr, setDpr] = useState(() => Math.min(1.5, window.devicePixelRatio || 1))
   const selKey = selected ? `${selected.start[0]},${selected.start[1]},${selected.heading}` : ''
-  useEffect(() => {
-    if (!selKey) return
-    setProgress(0)
-    const t0 = performance.now()
-    let raf = 0
-    const tick = () => {
-      const p = Math.min(1, (performance.now() - t0) / 900)
-      setProgress(1 - Math.pow(1 - p, 3))
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [selKey])
   const splitColor = { train: '#9aa39b', val: '#e0a21a', test: '#2a45c9' } as const
   return (
     <Canvas
@@ -341,7 +342,7 @@ function TerrainScene(props: TerrainSceneProps) {
         const path: [number, number][] = [[b.row, b.col], [b.row, b.col + s], [b.row + s, b.col + s], [b.row + s, b.col], [b.row, b.col]]
         return <Drape key={b.id} meta={meta} hm={hm} path={path} color={splitColor[b.split]} lift={0.12} opacity={0.95} />
       })}
-      {selected && <ProfileRibbon meta={meta} hm={hm} start={selected.start} heading={selected.heading} progress={progress} />}
+      {selected && <ProfileRibbon key={selKey} meta={meta} hm={hm} start={selected.start} heading={selected.heading} />}
       {pins?.map((p, i) => <PinMark key={p.key} meta={meta} hm={hm} pin={p} delay={i * 180} />)}
       <OrbitControls
         ref={controls}

@@ -40,6 +40,7 @@ export default function Home() {
   const [mode, setMode] = useState<'3d' | '2d'>('3d')
   const [hover, setHover] = useState<{ row: number; col: number; elev: number } | null>(null)
   const [picked, setPicked] = useState<Picked | null>(null)
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setPicked(null) }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [])
   const [heading, setHeading] = useState(0)
 
   useEffect(() => { if (meta) loadHeightmap(meta).then(setHm) }, [meta])
@@ -127,6 +128,7 @@ export default function Home() {
             </div>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
               <Compass value={picked.heading} onChange={(h) => { setHeading(h); extract(picked.start, h) }} />
+              <button className="dock-close" aria-label="Close" title="Close (Esc)" onClick={() => setPicked(null)}>×</button>
             </div>
           </div>
           {picked.valid ? (

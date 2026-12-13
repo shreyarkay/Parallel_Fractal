@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChartFrame } from '../components/chart'
-import { type ResultRow, useResults } from '../lib/api'
+import LineChart from '../components/LineChart'
+import { useResults } from '../lib/api'
 import { methodColor } from '../lib/methods'
 import { OURS, SIMPLE_CONDITIONS, SIMPLE_METHODS } from '../lib/simple'
 import { CLASSIC, bestOf, pick } from '../lib/summary'
@@ -9,14 +10,14 @@ import { CLASSIC, bestOf, pick } from '../lib/summary'
 const pc = (v?: number) => (v == null ? '–' : `${(v * 100).toFixed(1)}%`)
 
 /** Grouped bars: one group per sensor condition, one bar per method. Hover a group to read the numbers. */
-function Bars({ rows }: { rows: ResultRow[] }) {
+function Bars({ groups, get, height = 360 }: { groups: { key: string; label: string; note?: string }[]; get: (g: string, method: string) => number | undefined; height?: number }) {
   const [hover, setHover] = useState<string | null>(null)
   return (
-    <ChartFrame height={360}>
+    <ChartFrame height={height}>
       {(w, h) => {
         const m = { t: 22, r: 8, b: 54, l: 44 }
         const iw = w - m.l - m.r, ih = h - m.t - m.b
-        const gw = iw / SIMPLE_CONDITIONS.length
+        const gw = iw / groups.length
         const bw = Math.min(26, (gw * 0.78) / SIMPLE_METHODS.length)
         const y = (v: number) => m.t + ih * (1 - v)
         return (
@@ -27,7 +28,7 @@ function Bars({ rows }: { rows: ResultRow[] }) {
                 <text x={m.l - 8} y={y(t) + 4} textAnchor="end" className="axis-t">{t * 100}%</text>
               </g>
             ))}
-            {SIMPLE_CONDITIONS.map((c, gi) => {
+            {groups.map((c, gi) => {
               const gx = m.l + gi * gw
               const x0 = gx + (gw - bw * SIMPLE_METHODS.length) / 2
               const on = hover === c.key
@@ -35,7 +36,7 @@ function Bars({ rows }: { rows: ResultRow[] }) {
                 <g key={c.key} onMouseEnter={() => setHover(c.key)}>
                   <rect x={gx} y={m.t} width={gw} height={ih} fill={on ? 'rgba(18,20,23,0.04)' : 'transparent'} />
                   {SIMPLE_METHODS.map((mm, i) => {
-                    const v = pick(rows, 'test', c.key, mm.key)?.top1_accuracy ?? 0
+                    const v = get(c.key, mm.key) ?? 0
                     return (
                       <g key={mm.key}>
                         <rect x={x0 + i * bw + 1} y={y(v)} width={bw - 2} height={Math.max(0, y(0) - y(v))} rx={2} fill={methodColor(mm.key)} />
@@ -44,7 +45,7 @@ function Bars({ rows }: { rows: ResultRow[] }) {
                     )
                   })}
                   <text x={gx + gw / 2} y={h - m.b + 20} textAnchor="middle" className="axis-c">{c.label}</text>
-                  <text x={gx + gw / 2} y={h - m.b + 36} textAnchor="middle" className="axis-n">{c.note}</text>
+                  <text x={gx + gw / 2} y={h - m.b + 36} textAnchor="middle" className="axis-n">{c.note ?? ''}</text>
                 </g>
               )
             })}
@@ -60,7 +61,6 @@ export default function SimpleResults() {
   const rows = results?.rows ?? []
   const ours = (c: string) => pick(rows, 'test', c, OURS)
   const classic = (c: string) => bestOf(rows, 'test', c, CLASSIC)
-  const cnn = (c: string) => pick(rows, 'test', c, 'cnn_supervised')
   const comb = ours('combined'), combC = classic('combined')
 
   return (
@@ -101,7 +101,7 @@ export default function SimpleResults() {
               <span className="muted" style={{ marginLeft: 4 }}>({m.kind})</span></span>
           ))}
         </div>
-        {rows.length ? <Bars rows={rows} /> : <div className="skeleton" style={{ height: 360 }} />}
+        {rows.length ? <Bars groups={SIMPLE_CONDITIONS} get={(c, k) => pick(rows, 'test', c, k)?.top1_accuracy} /> : <div className="skeleton" style={{ height: 360 }} />}
         {comb && combC && (
           <p className="read-note"><b>How to read it:</b> under <b>Everything at once</b>, the purple bar (our model) is{' '}
             {Math.round(comb.top1_accuracy * 100)}, so it found about {Math.round(comb.top1_accuracy * 3000).toLocaleString()} of the 3,000
@@ -149,46 +149,52 @@ export default function SimpleResults() {
         </section>
       )}
 
-      <section className="section">
-        <h2 className="section-title" style={{ marginBottom: 6 }}>Why you can trust these numbers</h2>
-        <p className="small muted" style={{ marginBottom: 18 }}>The test is set up so no method can cheat.</p>
-        <div className="findings proof">
-          <div className="finding"><div className="n">Unseen ground</div><h3>Tested on new areas</h3>
-            <p>The map is cut into 12 areas: 6 for training, 3 for tuning, 3 for testing. The test areas are never seen during
-              training, and the final test was run once.</p></div>
-          <div className="finding"><div className="n">Hard search</div><h3>The whole map, not a shortlist</h3>
-            <p>Every guess is picked from all <b>295,704</b> possible places in the test areas. There is no hint about where the
-              aircraft might be.</p></div>
-          <div className="finding"><div className="n">Fair comparison</div><h3>Same flights for everyone</h3>
-            <p>All methods get exactly the same 3,000 flights with the same sensor damage, so the comparison is like for like.</p></div>
-        </div>
-      </section>
-      {comb && combC && ours('clean') && classic('clean') && ours('keep25') && classic('keep25') && cnn('combined') && (
+      {rows.length > 0 && (
         <section className="section">
-          <h2 className="section-title" style={{ marginBottom: 18 }}>What we learned</h2>
-          <div className="findings">
-            <div className="finding">
-              <div className="n">1</div>
-              <h3>With a perfect sensor, everyone does well</h3>
-              <p>Clean readings: classical {pc(classic('clean')!.top1_accuracy)}, our model {pc(ours('clean')!.top1_accuracy)}.
-                Simple height matching is already very good when nothing goes wrong.</p>
-            </div>
-            <div className="finding">
-              <div className="n">2</div>
-              <h3>When the sensor gets messy, our CNN wins</h3>
-              <p>With every problem at once, our model finds {pc(comb.top1_accuracy)} of flights against {pc(combC.top1_accuracy)} for
-                the best classical method. The standard 1D CNN reaches {pc(cnn('combined')!.top1_accuracy)}.</p>
-            </div>
-            <div className="finding">
-              <div className="n">3</div>
-              <h3>Missing readings are the hardest case</h3>
-              <p>With only a quarter of the readings left, all methods drop: classical {pc(classic('keep25')!.top1_accuracy)}, ours{' '}
-                {pc(ours('keep25')!.top1_accuracy)}. Flat ground is also harder, because it has fewer shapes: with every problem at once, our model finds {pc(ours('combined')!.top1_flat)} of flights over flat ground and {pc(ours('combined')!.top1_rugged)} over hills.</p>
-            </div>
+          <div className="section-head">
+            <h2 className="section-title">What happens as the sensor gets worse</h2>
+            <p>Each line is one method. Moving right, the sensor gets worse. A line that stays high copes well.</p>
+          </div>
+          <div className="legend" style={{ marginBottom: 12 }}>
+            {SIMPLE_METHODS.map((m) => <span key={m.key} className="key"><span className="swatch" style={{ background: methodColor(m.key) }} />{m.name}</span>)}
+          </div>
+          <div className="grid-3c">
+            {[
+              { t: 'More noise', sub: 'noise on each reading', xs: [[0, 'clean'], [1, 'sigma1'], [2, 'sigma2'], [5, 'sigma5'], [10, 'sigma10'], [20, 'sigma20']] as [number, string][], f: (v: number) => `${v} m` },
+              { t: 'More readings missing', sub: 'share of readings that arrive', xs: [[100, 'clean'], [75, 'keep75'], [50, 'keep50'], [25, 'keep25']] as [number, string][], f: (v: number) => `${v}%`, rev: true },
+              { t: 'Bigger drift', sub: 'drift by the end of the line', xs: [[0, 'clean'], [5, 'drift5'], [20, 'drift20']] as [number, string][], f: (v: number) => `${v} m` },
+            ].map((p) => (
+              <div key={p.t}>
+                <div className="chart-title">{p.t}</div>
+                <div className="small muted" style={{ marginBottom: 4 }}>x-axis: {p.sub}</div>
+                <LineChart height={230} xType="point" reverseX={p.rev} xFormat={p.f} yDomain={[0, 1]} xTicks={p.xs.map(([x]) => x)}
+                  series={SIMPLE_METHODS.map((mm) => ({
+                    key: mm.key, label: mm.name, color: methodColor(mm.key), emphasis: mm.key === OURS,
+                    points: p.xs.map(([x, c]) => [x, pick(rows, 'test', c, mm.key)?.top1_accuracy ?? 0] as [number, number]),
+                  }))} />
+              </div>
+            ))}
           </div>
         </section>
       )}
 
+      {rows.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <h2 className="section-title">Flat ground versus hills</h2>
+            <p>With every problem at once, split by how hilly the ground under the flight is (about 1,000 flights in each group).</p>
+          </div>
+          <Bars height={300} groups={[
+            { key: 'top1_flat', label: 'Flat ground', note: 'few shapes to recognise' },
+            { key: 'top1_moderate', label: 'Some hills' },
+            { key: 'top1_rugged', label: 'Very hilly', note: 'many distinct shapes' },
+          ]} get={(g, k) => pick(rows, 'test', 'combined', k)?.[g as 'top1_flat'] as number | undefined} />
+          {ours('combined') && (
+            <p className="read-note">Hilly ground is easy for every method. The difference shows on flat ground, where our model finds{' '}
+              {pc(ours('combined')!.top1_flat)} of flights against {pc(classic('combined')?.top1_flat)} for the best classical method.</p>
+          )}
+        </section>
+      )}
       <div style={{ display: 'flex', gap: 10, marginTop: 36 }}>
         <Link to="/demo" className="btn accent">▶ Watch it live</Link>
         <Link to="/how" className="btn ghost">The idea</Link>
