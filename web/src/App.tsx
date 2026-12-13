@@ -4,25 +4,17 @@ import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import Home from './pages/Home'
 import './styles/app.css'
 
-const Profiles = lazy(() => import('./pages/Profiles'))
-const Match = lazy(() => import('./pages/Match'))
-const Model = lazy(() => import('./pages/Model'))
-const Results = lazy(() => import('./pages/Results'))
-const Cases = lazy(() => import('./pages/Cases'))
-const Findings = lazy(() => import('./pages/Findings'))
 const Demo = lazy(() => import('./pages/Demo'))
+const HowItWorks = lazy(() => import('./pages/HowItWorks'))
+const Results = lazy(() => import('./pages/SimpleResults'))
 
+// The simplified site: four tabs. The full research dashboard is kept at the git tag dashboard-full.
 const LINKS = [
   { to: '/', label: 'Terrain' },
-  { to: '/demo', label: 'Demo' },
-  { to: '/profiles', label: 'Profiles' },
-  { to: '/match', label: 'Matching' },
-  { to: '/model', label: 'Model' },
+  { to: '/demo', label: 'Live demo' },
+  { to: '/how', label: 'How it works' },
   { to: '/results', label: 'Results' },
-  { to: '/cases', label: 'Cases' },
-  { to: '/findings', label: 'Findings' },
 ]
-
 export function Mark({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
@@ -72,12 +64,9 @@ export default function App() {
           <Suspense fallback={<Loading />}>
             <Routes location={location}>
               <Route path="/" element={<Home />} />
-              <Route path="/profiles" element={<Profiles />} />
-              <Route path="/match" element={<Match />} />
-              <Route path="/model" element={<Model />} />
+              <Route path="/demo" element={<Demo />} />
+              <Route path="/how" element={<HowItWorks />} />
               <Route path="/results" element={<Results />} />
-              <Route path="/cases" element={<Cases />} />
-              <Route path="/findings" element={<Findings />} />`n              <Route path="/demo" element={<Demo />} />
               <Route path="*" element={<div className="page"><h1 className="page-title">Page not found</h1><p className="lede" style={{ marginTop: 12 }}><NavLink to="/">Back to the terrain</NavLink></p></div>} />
             </Routes>
           </Suspense>

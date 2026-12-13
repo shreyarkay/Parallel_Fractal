@@ -1,9 +1,9 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { getJSON, type Meta, type QueryIndex, useMeta, useResults } from '../lib/api'
-import { HEADING_NAMES, methodLabel } from '../lib/methods'
-import { CLASSIC, availableAlgorithms, bestOf, featured, pick } from '../lib/summary'
-import { fmtLonLat, num, pct, pxToLonLat } from '../lib/util'
+import { Link } from 'react-router-dom'
+import { getJSON, type Meta, useMeta, useResults } from '../lib/api'
+import { HEADING_NAMES } from '../lib/methods'
+import { CLASSIC, bestOf, featured, pick } from '../lib/summary'
+import { fmtLonLat, pct, pxToLonLat } from '../lib/util'
 import ProfileChart from '../components/ProfileChart'
 import TerrainScene, { type Heightmap, loadHeightmap } from '../components/TerrainScene'
 
@@ -41,11 +41,8 @@ export default function Home() {
   const [hover, setHover] = useState<{ row: number; col: number; elev: number } | null>(null)
   const [picked, setPicked] = useState<Picked | null>(null)
   const [heading, setHeading] = useState(0)
-  const [queries, setQueries] = useState<QueryIndex | null>(null)
-  const navigate = useNavigate()
 
   useEffect(() => { if (meta) loadHeightmap(meta).then(setHm) }, [meta])
-  useEffect(() => { getJSON<QueryIndex>('/api/queries?split=test').then(setQueries).catch(() => {}) }, [])
 
   const extract = async (start: [number, number], h: number) => {
     try {
@@ -65,18 +62,6 @@ export default function Home() {
     return cnn && classic ? { cnn, classic } : null
   }, [results])
 
-  const nearestTest = useMemo(() => {
-    if (!picked || !queries || !meta) return null
-    const b = blockAt(meta, picked.start[0], picked.start[1])
-    if (!b || b.split !== 'test') return null
-    let best = -1
-    let bd = Infinity
-    queries.xy.forEach(([r, c], i) => {
-      const d = Math.hypot(r / 30 - picked.start[0], c / 30 - picked.start[1])
-      if (d < bd) { bd = d; best = i }
-    })
-    return best >= 0 ? { index: best, dist: bd * 30 } : null
-  }, [picked, queries, meta])
 
   // stable props, so hovering the map does not re-render the 3D scene
   const selected = useMemo(() => (picked ? { start: picked.start, heading: picked.heading } : null), [picked])
@@ -111,27 +96,25 @@ export default function Home() {
         </div>
         <h1>Navigation by the <em>shape</em> of the land</h1>
         <p className="lede">
-          TerrainMatch locates an aircraft without GPS by matching a 3.8 km strip of measured ground elevation against a
-          30 m terrain model of coastal Karnataka and the Western Ghats.
+          GPS can be jammed, but the ground can't. An aircraft measures the hills and valleys beneath it, and a neural
+          network finds that same shape on a map of the Western Ghats and coastal Karnataka.
         </p>
         <div className="facts">
-          <div className="fact"><div className="v">98 × 100 km</div><div className="k">Copernicus GLO-30 terrain</div></div>
-          <div className="fact"><div className="v">{num(295704)}</div><div className="k">reference profiles per split</div></div>
-          <div className="fact"><div className="v">3,000</div><div className="k">held-out test queries</div></div>
-          <div className="fact"><div className="v">{results ? availableAlgorithms(results.rows).length : '–'}</div><div className="k">matching methods compared</div></div>
+          <div className="fact"><div className="v">98 × 100 km</div><div className="k">of real satellite terrain</div></div>
+          <div className="fact"><div className="v">3.8 km</div><div className="k">of ground measured per flight</div></div>
+          <div className="fact"><div className="v">3,000</div><div className="k">test flights never seen in training</div></div>
+          <div className="fact"><div className="v">5</div><div className="k">matching methods compared</div></div>
         </div>
         {headline && (
           <p className="headline-result">
-            Under combined noise, sparse sampling, bias and drift, the <strong>{methodLabel(headline.cnn.algorithm).replace(/^C/, 'c').replace(' CNN', ' CNN')}</strong> places{' '}
-            <strong>{pct(headline.cnn.top1_accuracy)}</strong> of test queries within 150 m;
-            the best classical method ({methodLabel(headline.classic.algorithm)}) places{' '}
+            With a messy sensor (noise, missing readings, offset and drift at once), our <strong>contrastive CNN</strong> finds{' '}
+            <strong>{pct(headline.cnn.top1_accuracy)}</strong> of flights within 150 m. The best classical method finds{' '}
             <strong>{pct(headline.classic.top1_accuracy)}</strong>.
           </p>
         )}
         <div className="home-actions">
           <Link to="/demo" className="btn accent">▶ Live demo</Link>
-          <Link to="/match" className="btn ghost">Open the matching lab</Link>
-          <Link to="/findings" className="btn ghost">Read the findings</Link>
+          <Link to="/how" className="btn ghost">How it works</Link>
         </div>
       </section>
 
@@ -139,29 +122,23 @@ export default function Home() {
         <div className="profile-dock fade-in">
           <div className="head">
             <div>
-              <div className="t">Extracted profile · heading {HEADING_NAMES[picked.heading]}</div>
-              <div className="s">{meta && fmtLonLat(pxToLonLat(meta, picked.start[0], picked.start[1]))} · 64 samples · 60 m spacing</div>
+              <div className="t">What the aircraft would measure here</div>
+              <div className="s">{meta && fmtLonLat(pxToLonLat(meta, picked.start[0], picked.start[1]))} · flying {HEADING_NAMES[picked.heading]} · 64 readings, 60 m apart</div>
             </div>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
               <Compass value={picked.heading} onChange={(h) => { setHeading(h); extract(picked.start, h) }} />
             </div>
           </div>
           {picked.valid ? (
-            <ProfileChart height={150} animateKey={`${picked.start}-${picked.heading}`} series={[{ key: 'p', label: 'Elevation', values: picked.profile, color: '#f0612e', fill: true, width: 1.8 }]} />
+            <ProfileChart height={150} animateKey={`${picked.start}-${picked.heading}`} series={[{ key: 'p', label: 'Ground height', values: picked.profile, color: '#f0612e', fill: true, width: 1.8 }]} />
           ) : (
-            <p className="notice" style={{ margin: '14px 0 16px' }}>This strip leaves the land area (sea or raster edge). Pick a point further inland.</p>
+            <p className="notice" style={{ margin: '14px 0 16px' }}>This line runs into the sea or off the map. Click a point further inland.</p>
           )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0 8px', fontSize: 12 }}>
-            <span className="muted">
-              {nearestTest ? `Nearest test query is ${Math.round(nearestTest.dist)} m away.` : 'Matching is evaluated inside the three test blocks (teal).'}
-            </span>
-            {nearestTest && (
-              <button className="btn small" onClick={() => navigate(`/match?index=${nearestTest.index}`)}>Match it</button>
-            )}
+          <div style={{ padding: '4px 0 8px', fontSize: 12 }} className="muted">
+            This ground profile is the only thing the system gets. Change the direction with the arrows.
           </div>
-        </div>
-      ) : (
-        hm && <div className="hint">Drag to orbit · scroll to zoom · click the terrain to extract a profile</div>
+        </div>      ) : (
+        hm && <div className="hint">Drag to turn the map · scroll to zoom · click anywhere to see what the aircraft would measure</div>
       )}
 
       <div className="hud">

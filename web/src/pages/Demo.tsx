@@ -1,20 +1,12 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import ProfileChart from '../components/ProfileChart'
 import TerrainScene, { type Heightmap, type Pin, loadHeightmap } from '../components/TerrainScene'
 import { getJSON, type MatchResponse, postMatch, type QueryIndex, useMeta } from '../lib/api'
-import { HEADING_NAMES, METHODS, methodColor, methodLabel } from '../lib/methods'
-import { featured } from '../lib/summary'
+import { HEADING_NAMES, methodColor } from '../lib/methods'
+import { OURS, SIMPLE_CONDITIONS, SIMPLE_KEYS, simpleName } from '../lib/simple'
 import { fmtLonLat, pxToLonLat } from '../lib/util'
 
-const SCENARIOS = [
-  { key: 'clean', label: 'Clean', note: 'a perfect altimeter' },
-  { key: 'sigma10', label: 'Noise σ 10 m', note: 'random error on every sample' },
-  { key: 'keep25', label: '25 % of samples', note: 'three in four readings lost' },
-  { key: 'bias20', label: 'Altitude bias', note: 'barometric offset, 20 m std' },
-  { key: 'drift20', label: 'Drift', note: 'error growing along the track' },
-  { key: 'combined', label: 'Everything', note: 'noise, gaps, bias and drift' },
-]
+const SCENARIOS = SIMPLE_CONDITIONS
 const STEP_MS = [0, 1700, 3400]       // fly + draw track · show measurement · reveal guesses
 const TOUR_MS = 8500
 
@@ -25,7 +17,6 @@ const fmtErr = (e: number) => (e < 1000 ? `${Math.round(e)} m` : `${(e / 1000).t
 
 export default function Demo() {
   const { data: meta } = useMeta()
-  const navigate = useNavigate()
   const [hm, setHm] = useState<Heightmap | null>(null)
   const [queries, setQueries] = useState<QueryIndex | null>(null)
   const [scenario, setScenario] = useState('combined')
@@ -56,7 +47,7 @@ export default function Demo() {
         setFlight((f) => f && { ...f, step: 2 })
         setTally((t) => {
           const n = { ...t }
-          for (const [k, r] of Object.entries(m.results)) {
+          for (const [k, r] of Object.entries(m.results).filter(([k]) => SIMPLE_KEYS.includes(k))) {
             const cur = n[k] ?? { hits: 0, n: 0, err: [] }
             n[k] = { hits: cur.hits + (r.hit ? 1 : 0), n: cur.n + 1, err: [...cur.err, r.error_m] }
           }
@@ -78,7 +69,7 @@ export default function Demo() {
 
   const m = flight?.m
   const start = flight && queries ? ([queries.xy[flight.index][0] / 30, queries.xy[flight.index][1] / 30] as [number, number]) : null
-  const order = m ? Object.entries(m.results).sort((a, b) => a[1].error_m - b[1].error_m) : []
+  const order = m ? Object.entries(m.results).filter(([k]) => SIMPLE_KEYS.includes(k)).sort((a, b) => a[1].error_m - b[1].error_m) : []
   const pins: Pin[] = m && flight!.step >= 2
     ? [{ key: 'truth', row: m.true_xy[0] / 30, col: m.true_xy[1] / 30, color: '#121417', size: 1.25 },
       ...order.map(([k, r]) => ({ key: k, row: r.top[0].xy[0] / 30, col: r.top[0].xy[1] / 30, color: methodColor(k) }))]
@@ -93,8 +84,8 @@ export default function Demo() {
     return { focus: [(r0 + r1) / 2, (c0 + c1) / 2] as [number, number], zoom: Math.min(3.6, Math.max(1, spanKm / 9)) }
   })()
   const flights = Math.max(0, ...Object.values(tally).map((t) => t.n))
-  const board = METHODS.map((x) => x.key).filter((k) => tally[k]).sort((a, b) => tally[b].hits / tally[b].n - tally[a].hits / tally[a].n)
-  const star = featured(Object.keys(tally))
+  const board = SIMPLE_KEYS.filter((k) => tally[k]).sort((a, b) => tally[b].hits / tally[b].n - tally[a].hits / tally[a].n)
+  const star = OURS
   const scen = SCENARIOS.find((s) => s.key === scenario)!
 
   return (
@@ -113,10 +104,10 @@ export default function Demo() {
         <div className="label">Live demonstration</div>
         <h1 className="demo-title">Find the aircraft</h1>
         <p className="small muted" style={{ margin: '6px 0 16px' }}>
-          An unseen test flight is picked at random. Its altimeter measurement is corrupted, then every method searches all
-          295,704 reference profiles of the test area. Pins show each guess; black marks the true position.
+          A random test flight is picked. Choose what goes wrong with its sensor, then every method tries to find where the
+          aircraft is. Each coloured pin is a method's guess; the black pin is where the aircraft really was.
         </p>
-        <div className="label" style={{ marginBottom: 8 }}>Measurement</div>
+        <div className="label" style={{ marginBottom: 8 }}>Sensor</div>
         <div className="scen">
           {SCENARIOS.map((s) => (
             <button key={s.key} aria-pressed={scenario === s.key} onClick={() => setScenario(s.key)}>{s.label}</button>
@@ -144,7 +135,7 @@ export default function Demo() {
               const med = [...t.err].sort((a, b) => a - b)[Math.floor(t.err.length / 2)]
               return (
                 <div key={k} className={`board-row ${k === star ? 'star' : ''}`}>
-                  <span className="name"><i style={{ background: methodColor(k) }} />{methodLabel(k).replace('Normalised cross-correlation', 'NCC').replace(' + altitude', ' + alt.').replace(' + re-rank', ' + RR')}</span>
+                  <span className="name"><i style={{ background: methodColor(k) }} />{simpleName(k)}</span>
                   <span className="bar"><span style={{ width: `${(t.hits / t.n) * 100}%`, background: methodColor(k) }} /></span>
                   <span className="mono">{t.hits}/{t.n}</span>
                   <span className="mono muted">{fmtErr(med)}</span>
@@ -164,8 +155,8 @@ export default function Demo() {
               <div className="s">
                 {flight.error ? `Matching failed: ${flight.error}` : !m ? 'Contacting the matching server…'
                   : flight.step === 0 ? `Flying to ${meta ? fmtLonLat(pxToLonLat(meta, start![0], start![1])) : ''}, heading ${HEADING_NAMES[m.true_heading]} — ${m.terrain} terrain.`
-                  : flight.step === 1 ? 'The measured profile (orange) differs from the true ground (grey).'
-                  : `${order.filter(([, r]) => r.hit).length} of ${order.length} methods located it within 150 m.`}
+                  : flight.step === 1 ? 'What the sensor measured (orange) versus the real ground (grey).'
+                  : `${order.filter(([, r]) => r.hit).length} of ${order.length} methods found it (within 150 m).`}
               </div>
             </div>
           </div>
@@ -180,7 +171,7 @@ export default function Demo() {
               {order.map(([k, r], i) => (
                 <div key={k} className="demo-row" style={{ animationDelay: `${i * 140}ms` }}>
                   <span className="dot" style={{ background: methodColor(k) }} />
-                  <span className="name">{methodLabel(k)}</span>
+                  <span className="name">{simpleName(k)}</span>
                   <span className={`mono ${r.hit ? 'hit' : 'miss'}`}>{r.hit ? 'located' : 'missed'}</span>
                   <span className="mono err">{fmtErr(r.error_m)}</span>
                 </div>
@@ -188,11 +179,6 @@ export default function Demo() {
             </div>
           )}
           {!m && !flight.error && <div className="skeleton" style={{ height: 110, margin: '10px 0' }} />}
-          {m && (
-            <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '8px 0' }}>
-              <button className="btn ghost small" onClick={() => navigate(`/match?index=${flight.index}&condition=${flight.condition}`)}>Inspect in the matching lab →</button>
-            </div>
-          )}
         </div>
       )}
       {!hm && <div className="hint">Loading terrain…</div>}
