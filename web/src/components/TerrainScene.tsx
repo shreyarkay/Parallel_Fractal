@@ -397,7 +397,7 @@ function TerrainScene(props: TerrainSceneProps) {
       onPointerDown={() => setInteracted(true)}
     >
       <PerformanceMonitor onDecline={() => setDpr(1)} />
-      <fog attach="fog" args={['#ffffff', 170, 360]} />
+      <fog attach="fog" args={['#e6f0fa', 170, 360]} />
       <hemisphereLight args={['#ffffff', '#b8b3a6', 1.25]} />
       <directionalLight position={[-60, 80, -40]} intensity={1.5} />
       <Terrain meta={meta} hm={hm} onHover={props.onHover} onPick={props.onPick} />

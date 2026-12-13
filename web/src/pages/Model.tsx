@@ -69,7 +69,7 @@ function EmbeddingMap({ proj }: { proj: Projection }) {
     }
     const vals = proj.points.map((p) => (colorBy === 'roughness' ? Math.log1p(p.roughness) : p.elev))
     const [a, b] = [d3.quantile(vals, 0.02)!, d3.quantile(vals, 0.98)!]
-    const s = d3.scaleSequential([a, b], d3.interpolateRgbBasis(['#f4f5f6', '#cfe6ff', '#5b8fc7', '#3a6b9f', '#1f3b5c']))
+    const s = d3.scaleSequential([a, b], d3.interpolateRgbBasis(['#f3ecdf', '#cfe6ff', '#5b8fc7', '#3a6b9f', '#1f3b5c']))
     return (p: Projection['points'][number]) => s(colorBy === 'roughness' ? Math.log1p(p.roughness) : p.elev)
   }, [colorBy, proj, blocks])
 

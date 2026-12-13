@@ -20,7 +20,7 @@ function Matrix({ rows, algs, split, metric }: { rows: ResultRow[]; algs: string
   const [tip, setTip] = useState<{ r: ResultRow; x: number; y: number } | null>(null)
   const isErr = metric === 'median_localization_error_m'
   const color = isErr
-    ? d3.scaleSequentialLog([30, 20000], (t) => d3.interpolateRgb('#3a6b9f', '#f4f5f6')(t))
+    ? d3.scaleSequentialLog([30, 20000], (t) => d3.interpolateRgb('#3a6b9f', '#f3ecdf')(t))
     : (v: number) => d3.interpolateRgbBasis(['#fafafa', '#eef6ff', '#cfe6ff', '#86b9ee', '#3a6b9f'])(Math.pow(Math.max(0, Math.min(1, (v - 0.3) / 0.7)), 2.5))
   const groups = MATRIX_CONDS.map((k) => CONDITIONS.find((c) => c.key === k)!)
   return (
