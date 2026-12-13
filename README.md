@@ -1,125 +1,107 @@
-# TerrainMatch — Deep-Learning Terrain Profile Matching for GPS-Denied Navigation
+<div align="center">
 
-M.Tech (CSE) minor project.
+# TerrainMatch
 
-An aircraft without GPS can still fix its position by measuring the ground beneath it with a radar altimeter and
-matching that elevation profile against a terrain model. TerrainMatch compares four classic matchers (MSE, demeaned MSE,
-NCC, demeaned MAD) with small 1D CNN embeddings trained by **supervised cell classification** and by **symmetric InfoNCE
-contrastive learning**. It evaluates all of them on 3,000 held-out queries under 14 measurement conditions: noise,
-sparse sampling, altitude bias, drift, and all of them combined. The results are presented in an interactive web application.
+**Finding an aircraft without GPS, using only the shape of the ground below it.**
 
-![Terrain](docs/screenshots/home.jpg)
+M.Tech (CSE) minor project · Deep-learning terrain profile matching for GPS-denied navigation
 
-| Live demo | Matching lab |
-|---|---|
-| ![Live demo](docs/screenshots/demo.jpg) | ![Matching lab](docs/screenshots/match.png) |
-| **Results** | **Findings** |
-| ![Results](docs/screenshots/results.png) | ![Findings](docs/screenshots/findings.png) |
+<img src="docs/media/explainer.gif" width="820" alt="An aircraft scans the terrain with a radar altimeter; the profile is matched against the map">
 
-## Headline results (test split, 3,000 queries, top-1 within 150 m)
+</div>
 
-| Condition | Best classic | Contrastive CNN | Contrastive CNN + altitude |
-|---|---:|---:|---:|
-| Clean | **99.4** (raw MSE) | 98.5 | 98.8 |
-| Noise σ 10 m | **94.0** (raw MSE) | 78.3 | 85.6 |
-| 25 % of samples kept | 59.4 (raw MSE) | 50.3 | **62.5** |
-| Altitude bias 20 m | 98.2 (demeaned MSE) | 98.2 | 87.6 |
-| Linear drift 20 m | 78.6 (demeaned MSE) | 86.9 | 89.0 |
-| **Combined** (noise + sparse + bias + drift) | 75.2 (demeaned MSE) | 77.7 | **84.7** |
+<br>
 
-- **Learned embeddings help most when the measurement is badly corrupted.** Under combined degradation, the altitude-aware
-  contrastive encoder is +9.6 points over the best classic matcher.
-- **Raw elevation comparison is still best for clean or purely noisy profiles.**
-- **A bias-invariant input buys robustness to altitude error.** The supervised CNN reaches 95.2 % under 20 m drift
-  (best classic: 78.6 %).
-- **CPU cost:** each encoder has 603k parameters (2.3 MB) and answers a query in about 0.7 ms batched, or 13–16 ms alone,
-  against 2.6 ms for exhaustive raw-MSE search.
+## The idea
 
-Full tables, ablations and costs are in [docs/RESULTS.md](docs/RESULTS.md).
+GPS can be jammed. The ground can't. Every strip of land has its own pattern of hills and valleys, like a fingerprint.
 
-## Alignment with the project synopsis
+1. **Sense.** A radar altimeter on the aircraft measures the ground height every 60 m. That gives 64 readings, a 3.8 km profile.
+2. **Encode.** A small neural network (a 1D CNN) turns the profile into a short fingerprint of 64 numbers.
+3. **Search.** That fingerprint is compared against **295,704** fingerprints pre-computed from a satellite terrain map.
+4. **Locate.** The closest match is where the aircraft is.
 
-| Synopsis objective | Where it is delivered |
-|---|---|
-| DEM-based framework on Indian elevation data with simulated trajectories | `src/process_regions.py`, `src/trajectories.py`, `src/noise.py`: Copernicus GLO-30 over coastal Karnataka and the Western Ghats, 3,000 simulated flights per split, 18 measurement conditions |
-| Lightweight 1D CNN for terrain-profile representations | `src/cnn_utils.py`: 603k parameters, 2.3 MB |
-| Contrastive learning for robustness to noise, sparse observations and terrain ambiguity | `src/train.py`: symmetric InfoNCE with hard local negatives and a false-negative mask; robustness curves, terrain tertiles and ambiguity-margin analysis in the app |
-| Compare correlation/MSE matching, a standalone 1D CNN and a contrastive 1D CNN on matching accuracy, localisation error and CPU inference time | `src/baselines.py`, `src/evaluate_cnn.py`, [docs/RESULTS.md](docs/RESULTS.md); the standalone CNN is the supervised cell-classification model |
+Real sensors are messy: readings are noisy, some go missing, and the altitude can be off by a fixed amount or slowly drift.
+The network was trained to ignore exactly that, by learning that a clean profile and a deliberately corrupted copy of it
+come from the same place.
 
-Beyond the synopsis: altitude-aware encoders, hybrid embedding + MSE re-ranking, 11 ablations, risk–coverage analysis and
-the interactive application with a live demonstration. One difference: the synopsis mentions "selected Indian regions";
-the experiments use one main region (a second, small region is used only for debugging).
+## Does it work?
 
-## Run it
+Tested on **3,000 flights the models never saw**. A flight counts as found when the guess lands within 150 m of the truth.
 
-Windows, from the repository root. The first run creates `.venv` and installs dependencies:
+| Measurement | Best classical method | TerrainMatch |
+|---|:---:|:---:|
+| Clean | **99.4 %** | 98.8 % |
+| Only 25 % of readings kept | 59.4 % | **62.5 %** |
+| Noise + gaps + bias + drift, all at once | 75.2 % | **84.7 %** |
+
+With a clean sensor, simply comparing heights point by point is hard to beat. When the measurement gets messy, the learned
+fingerprint pulls ahead. The model is 2.3 MB and answers in about **0.7 ms per query on an ordinary laptop CPU**, no GPU needed.
+
+<div align="center">
+<img src="docs/media/demo.gif" width="820" alt="Live demo: eight methods guess where a corrupted test flight is; only the learned model lands on it">
+<br><sub>The live demo: with everything wrong at once, seven methods miss by kilometres; TerrainMatch lands 65 m from the truth.</sub>
+</div>
+
+## Try it
+
+On Windows, with Python 3.11 or newer installed:
 
 ```powershell
 .\run.ps1
 ```
 
-Or with an existing Python 3.11+ environment:
+The first run sets everything up (about 5–10 minutes). After that it opens in your browser at http://127.0.0.1:8765
+and works completely offline. The trained models are included, so there's nothing to train.
 
-```powershell
-pip install -r requirements.txt
-python run.py
-```
+## Inside the app
 
-The launcher regenerates anything missing, then serves the app at http://127.0.0.1:8765 and opens a browser.
-It runs fully offline. The missing pieces it can rebuild are the 195 MB profile dataset (deterministic, about 1 min),
-the terrain textures, and the frontend build. Rebuilding the frontend needs Node.js 20+; a prebuilt `web/dist` skips that step.
-
-## The application
-
-| Page | What it shows |
+| | |
 |---|---|
-| **Terrain** | The study region in 3D (Copernicus GLO-30, 30 m) with the train/validation/test blocks. Click anywhere to extract a profile. |
-| **Demo** | Live demonstration: an unseen test flight is picked at random, its measurement corrupted (choose clean, noise, sparse, bias, drift or everything), and every method searches the full database. Pins on the 3D terrain show each guess against the truth. Auto-tour flies a new flight every few seconds, and a scoreboard tallies the methods across the session. |
-| **Profiles** | How a measurement is formed, with live sliders for noise, bias, drift and sparsity, plus how the reference database is laid out. |
-| **Matching** | Any of the 3,000 test queries under any condition or custom noise, matched live by every method. Shows each method's similarity surface over the block, the top-5 candidates and the ambiguity margin. |
-| **Model** | Encoder architecture, both training objectives, real training curves, a UMAP of the learned embedding space, and a model card with CPU cost. |
-| **Results** | Method × condition matrix, robustness curves, terrain difficulty, accuracy vs CPU cost, risk–coverage curves and ablations. |
-| **Cases** | Per-query error of any two methods side by side. Click a query to open it in the lab. |
-| **Findings** | Conclusions, method and limitations. Every figure is computed from the result files. |
+| **Terrain** | The study area in 3D: the Western Ghats and coastal Karnataka, from Copernicus 30 m satellite data |
+| **Demo** | Pick a sensor problem, fly a random test flight, and watch every method guess |
+| **Profiles** | See how a measurement is formed, and break it with sliders |
+| **Matching** | Inspect any test flight in detail: where each method thinks it is, and how sure it is |
+| **Model** | The network, how it was trained, and a map of what it learned |
+| **Results · Cases · Findings** | Every comparison, the hardest cases, and the conclusions |
 
-## Reproduce the experiments
+![The 3D terrain view](docs/screenshots/home.jpg)
+
+<details>
+<summary><b>For the technically curious</b></summary>
+
+<br>
+
+- **Methods compared:** four classical matchers (raw MSE, demeaned MSE, normalised cross-correlation, demeaned MAD) and
+  1D CNN encoders trained two ways: supervised cell classification, and contrastive learning (symmetric InfoNCE), each
+  with and without an absolute-altitude input.
+- **Data:** Copernicus GLO-30 over 74.6–75.5° E, 13.0–13.9° N, split into separate training, validation and test blocks
+  so test terrain is never seen in training. 14 measurement conditions are evaluated.
+- **Stack:** PyTorch · FastAPI · React · three.js · D3.
+- **Full details:** [methodology](docs/METHODOLOGY.md) · [all results and ablations](docs/RESULTS.md) ·
+  [dataset notes](data/DATASET_METADATA.md)
+
+**Reproduce everything** (training takes about 11 minutes per model on a laptop GPU):
 
 ```powershell
-python src/trajectories.py                 # profile dataset (fixed seeds)
-python src/noise.py                        # 18 measurement conditions per split
-python src/baselines.py                    # classic matchers -> results/baseline_{val,test}.csv
-python src/baseline_predictions.py         # per-query predictions for the app
-python src/train.py --preset main          # supervised + contrastive (+ altitude variants), GPU recommended
-python src/train.py --preset abl_random_batch abl_aug_none ...   # ablations (see PRESETS in src/train.py)
+python src/trajectories.py; python src/noise.py; python src/baselines.py; python src/baseline_predictions.py
+python src/train.py --preset main
 python src/evaluate_cnn.py --runs contrastive supervised contrastive_alt supervised_alt --device cpu --timing
-python src/embedding_projection.py         # UMAP for the Model page
-python src/report.py                       # docs/RESULTS.md from the CSVs
-pytest                                     # 18 tests: baselines, CNN core, API
+python src/embedding_projection.py; python src/report.py; pytest
 ```
 
-Each 15,000-step training run takes about 11 minutes on an RTX 4060 Laptop GPU. Checkpoints (2.4 MB each) are committed
-in `results/runs/`, so the app works without retraining.
+**Synopsis objectives and where they are delivered**
 
-## Documentation
+| Objective | Delivered in |
+|---|---|
+| DEM-based framework on Indian elevation data with simulated trajectories | `src/process_regions.py`, `src/trajectories.py`, `src/noise.py` |
+| Lightweight 1D CNN for terrain profiles | `src/cnn_utils.py` (603k parameters, 2.3 MB) |
+| Contrastive learning for robustness to noise, sparsity and ambiguity | `src/train.py` |
+| Compare MSE/correlation, a standalone CNN and a contrastive CNN on accuracy, error and CPU time | `src/baselines.py`, `src/evaluate_cnn.py`, [docs/RESULTS.md](docs/RESULTS.md) |
 
-- [docs/METHODOLOGY.md](docs/METHODOLOGY.md): data, splits, models, training, evaluation protocol, architecture, limitations
-- [docs/RESULTS.md](docs/RESULTS.md): all result tables, generated from `results/*.csv`
-- [data/DATASET_METADATA.md](data/DATASET_METADATA.md): raster metadata and data lineage
-- [docs/reports/](docs/reports): earlier phase reports (preprocessing, splits, trajectories, baselines)
+</details>
 
-## Repository layout
+<br>
 
-```text
-configs/         project parameters (profile length, spacing, tolerance, splits)
-data/raw/        Copernicus GLO-30 GeoTIFFs        data/processed/  UTM rasters, blocks, conditions
-src/             pipeline: preprocessing, trajectories, noise, baselines, CNN training/evaluation, reports
-server/          FastAPI backend (live matching engine)
-web/             React + TypeScript + three.js + D3 frontend
-results/         CSVs, per-query predictions, training runs and checkpoints
-tests/           pytest suite
-legacy/          the original Streamlit dashboard (superseded)
-backups/         checksummed snapshots taken before earlier pipeline changes
-```
-
-Elevation data: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided
-under COPERNICUS by the European Union and ESA.
+<sub>Elevation data: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided
+under COPERNICUS by the European Union and ESA.</sub>
