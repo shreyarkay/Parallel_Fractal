@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import SheetMark from '../fx/SheetMark'
 import ProfileChart from '../components/ProfileChart'
 import { getJSON, type Block, useMeta } from '../lib/api'
 import { HEADING_NAMES, SPLIT_COLOR } from '../lib/methods'
@@ -101,7 +102,7 @@ export default function Profiles() {
 
   return (
     <div className="page">
-      <header className="page-head">
+      <header className="page-head"><SheetMark />
         <h1 className="page-title">From terrain to a <em className="serif">measurement</em></h1>
         <p className="lede">
           A radar altimeter samples ground elevation every 60 m along the flight path. Sixty-four samples make one

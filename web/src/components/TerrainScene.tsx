@@ -21,6 +21,22 @@ export async function loadHeightmap(meta: Meta): Promise<Heightmap> {
   return { w: meta.heightmap.width, h: meta.heightmap.height, data, max: meta.heightmap.max }
 }
 
+/** Shader patch: the texture's flat grey sea (height ~0 m, no colour) becomes a soft sea blue that sits in the sky palette. */
+function tintSea(s: { vertexShader: string; fragmentShader: string }) {
+  s.vertexShader = s.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying float vH;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = position.y;')
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vH;')
+    .replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+        float mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+        float sea = 1.0 - smoothstep(0.0005, 0.004, vH);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.64, 0.85), sea * 0.85);
+      }`)
+}
+
 /** Raster (row, col) in 30 m pixels -> world coordinates (km, x east, z south). */
 export function worldOf(meta: Meta, row: number, col: number, elev = 0): THREE.Vector3 {
   const wkm = (meta.width * meta.resolution_m) / 1000
@@ -146,7 +162,7 @@ function Terrain({ meta, hm, onHover, onPick }: {
 
   return (
     <mesh geometry={geom} raycast={() => null}>
-      <meshStandardMaterial map={tex} roughness={0.95} metalness={0} />
+      <meshStandardMaterial map={tex} roughness={0.95} metalness={0} onBeforeCompile={tintSea} />
     </mesh>
   )
 }
@@ -381,7 +397,7 @@ function TerrainScene(props: TerrainSceneProps) {
       onPointerDown={() => setInteracted(true)}
     >
       <PerformanceMonitor onDecline={() => setDpr(1)} />
-      <fog attach="fog" args={['#f4f8fc', 170, 360]} />
+      <fog attach="fog" args={['#dbe9f6', 170, 360]} />
       <hemisphereLight args={['#ffffff', '#b8b3a6', 1.25]} />
       <directionalLight position={[-60, 80, -40]} intensity={1.5} />
       <Terrain meta={meta} hm={hm} onHover={props.onHover} onPick={props.onPick} />

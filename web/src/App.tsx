@@ -64,7 +64,6 @@ export default function App() {
   usePageMotion(location.pathname)
   return (
     <>
-      {!mapPage && <div className="contour-bg" aria-hidden />}
       <Nav />
       <AnimatePresence mode="wait">
         <motion.main

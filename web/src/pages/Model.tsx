@@ -1,4 +1,5 @@
 import * as d3 from 'd3'
+import SheetMark from '../fx/SheetMark'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChartFrame, Tooltip } from '../components/chart'
 import LineChart, { type Series } from '../components/LineChart'
@@ -181,7 +182,7 @@ export default function Model() {
 
   return (
     <div className="page">
-      <header className="page-head">
+      <header className="page-head"><SheetMark />
         <h1 className="page-title">Learning a terrain <em className="serif">fingerprint</em></h1>
         <p className="lede">
           A small 1D convolutional network maps each 64-sample profile to a 64-dimensional unit vector. Matching becomes a

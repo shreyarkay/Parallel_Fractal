@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import SheetMark from '../fx/SheetMark'
 import ProfileChart from '../components/ProfileChart'
 import { getJSON, useMeta } from '../lib/api'
 import { HEADING_NAMES } from '../lib/methods'
@@ -123,7 +124,7 @@ export default function HowItWorks() {
 
   return (
     <div className="page how">
-      <header className="page-head">
+      <header className="page-head"><SheetMark />
         <h1 className="page-title">How it <em className="serif">works</em></h1>
         <p className="lede">Four steps take the aircraft from a few height readings to a position on the map.</p>
       </header>

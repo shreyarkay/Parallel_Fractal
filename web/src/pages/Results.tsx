@@ -1,4 +1,5 @@
 import * as d3 from 'd3'
+import SheetMark from '../fx/SheetMark'
 import { useMemo, useState } from 'react'
 import { AxisBottom, AxisLeft, ChartFrame, GridX, Tooltip } from '../components/chart'
 import LineChart, { type Series } from '../components/LineChart'
@@ -239,7 +240,7 @@ export default function Results() {
 
   return (
     <div className="page">
-      <header className="page-head">
+      <header className="page-head"><SheetMark />
         <h1 className="page-title">How the methods compare</h1>
         <p className="lede">
           Every method localises the same 3,000 held-out queries against the same 295,704-profile database, under fourteen

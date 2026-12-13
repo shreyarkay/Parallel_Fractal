@@ -1,9 +1,10 @@
+import SheetMark from '../fx/SheetMark'
 import CountUp from '../bits/CountUp'
 // Why this problem, and what is new in our approach.
 export default function Idea() {
   return (
     <div className="page how">
-      <header className="page-head">
+      <header className="page-head"><SheetMark />
         <h1 className="page-title">The <em className="serif">idea</em></h1>
         <p className="lede">Why we chose this problem, and what is new in our approach.</p>
       </header>
