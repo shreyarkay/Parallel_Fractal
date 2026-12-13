@@ -8,15 +8,15 @@
 
 /* ------------------------------------------------------------------ tokens */
 :root {
-  --paper: #faf6ef;
-  --paper-2: #efe6d6;
-  --surface: #fffcf7;
-  --ink: #26231f;
-  --ink-2: #544d44;
-  --ink-3: #857b6e;
-  --ink-4: #b3a999;
-  --rule: #e4dccd;
-  --rule-2: #eee8dc;
+  --paper: #f3f8fd;
+  --paper-2: #e9f1fa;
+  --surface: #ffffff;
+  --ink: #1d2430;
+  --ink-2: #4a5564;
+  --ink-3: #77828f;
+  --ink-4: #a9b3be;
+  --rule: #dde6ef;
+  --rule-2: #e8eef5;
 
   --forest: #1f3b5c;
   --teal: #3a6b9f;
