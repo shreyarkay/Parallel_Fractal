@@ -1,4 +1,4 @@
-import{cn as e,rn as t,sn as n}from"./index-DPBAiFss.js";var r=e(n(),1),i=t(),a=.32,o=9,s=.05,c=160,l=1.7,u=.45,d=2.8,f=4,p=4,m=256,h=48,ee=2e5,te=[-.81,.58,-.02],g={forward:[0,1],backward:[0,-1],left:[-1,0],right:[1,0]},_=[`lift`,`trace`,`light`],v={plus:0,dots:1},ne=1.25,y=`
+import{cn as e,rn as t,sn as n}from"./index-DFy0BzSN.js";var r=e(n(),1),i=t(),a=.32,o=9,s=.05,c=160,l=1.7,u=.45,d=2.8,f=4,p=4,m=256,h=48,ee=2e5,te=[-.81,.58,-.02],g={forward:[0,1],backward:[0,-1],left:[-1,0],right:[1,0]},_=[`lift`,`trace`,`light`],v={plus:0,dots:1},ne=1.25,y=`
 precision highp float;
 precision highp int;
 

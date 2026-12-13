@@ -76,7 +76,7 @@ export default function Findings() {
 
       {comb?.le && comb.cl && (
         <div className="statement">
-          <ScrollReveal mode="scrub" effect="rise" baseOpacity={0.12} blurStrength={6} baseRotation={0}>
+          <ScrollReveal mode="scrub" effect="rise" baseOpacity={0.12} blurStrength={6} baseRotation={0} wordAnimationEnd="bottom 38%">
             {`Under noise, gaps, bias and drift together, the ${methodLabel(comb.le.algorithm).toLowerCase().replace('cnn', 'CNN')} locates ${pct(comb.le.top1_accuracy)} of unseen flights within 150 m. The best classical method locates ${pct(comb.cl.top1_accuracy)}.`}
           </ScrollReveal>
         </div>
