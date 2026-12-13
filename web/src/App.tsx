@@ -1,8 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import Home from './pages/Home'
+import ClickSpark from './bits/ClickSpark'
+import SiteFooter from './fx/SiteFooter'
+import PageFx from './fx/PageFx'
+import { onSmoothScroll, startSmoothScroll } from './fx/smooth'
+import { LINKS, Mark } from './fx/brand'
 import './styles/app.css'
+import './styles/fx.css'
 
 const Profiles = lazy(() => import('./pages/Profiles'))
 const Match = lazy(() => import('./pages/Match'))
@@ -12,31 +18,27 @@ const Cases = lazy(() => import('./pages/Cases'))
 const Findings = lazy(() => import('./pages/Findings'))
 const Demo = lazy(() => import('./pages/Demo'))
 
-const LINKS = [
-  { to: '/', label: 'Terrain' },
-  { to: '/demo', label: 'Demo' },
-  { to: '/profiles', label: 'Profiles' },
-  { to: '/match', label: 'Matching' },
-  { to: '/model', label: 'Model' },
-  { to: '/results', label: 'Results' },
-  { to: '/cases', label: 'Cases' },
-  { to: '/findings', label: 'Findings' },
-]
-
-export function Mark({ size = 22 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-      <path d="M2 16.5c2.2-.6 3-4.6 5.4-4.6s2.3 3.1 4.6 3.1 2.4-6.4 4.7-6.4 1.7 4.6 2.6 4.6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M2 20.5h20" stroke="currentColor" strokeOpacity=".35" strokeWidth="1.2" strokeLinecap="round" />
-    </svg>
-  )
-}
+const OVERLAY = new Set(['/', '/demo'])
 
 function Nav() {
   const { pathname } = useLocation()
-  const overlay = pathname === '/' || pathname === '/demo'
+  const overlay = OVERLAY.has(pathname)
+  const [hidden, setHidden] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const bar = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setHidden(false)
+    if (bar.current) bar.current.style.transform = 'scaleX(0)'
+    return onSmoothScroll(({ scroll, progress, direction }) => {
+      setScrolled(scroll > 8)
+      setHidden(direction === 1 && scroll > 160)
+      if (bar.current) bar.current.style.transform = `scaleX(${progress || 0})`
+    })
+  }, [pathname])
+
   return (
-    <header className={`nav ${overlay ? 'nav-overlay' : ''}`}>
+    <header className={`nav ${overlay ? 'nav-overlay' : ''} ${hidden ? 'nav-hidden' : ''} ${scrolled ? 'nav-scrolled' : ''}`}>
       <NavLink to="/" className="brand">
         <Mark />
         <span>TerrainMatch</span>
@@ -44,10 +46,16 @@ function Nav() {
       <nav>
         {LINKS.map((l) => (
           <NavLink key={l.to} to={l.to} end={l.to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
-            {l.label}
+            {({ isActive }) => (
+              <>
+                {isActive && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                <span className="nav-label">{l.label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
+      {!overlay && <div className="scroll-progress" ref={bar} />}
     </header>
   )
 }
@@ -58,16 +66,18 @@ function Loading() {
 
 export default function App() {
   const location = useLocation()
+  const overlay = OVERLAY.has(location.pathname)
+  useEffect(() => { startSmoothScroll() }, [])
   return (
-    <>
+    <ClickSpark sparkColor={['#2a45c9', '#5a70dc', '#f0612e']} sparkCount={10} sparkRadius={22} sparkSize={9} duration={520} style={{ height: 'auto', minHeight: '100%' }}>
       <Nav />
       <AnimatePresence mode="wait">
         <motion.main
           key={location.pathname}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.28, ease: [0.22, 0.8, 0.24, 1] }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, y: -14, filter: 'blur(6px)' }}
+          transition={{ duration: 0.32, ease: [0.22, 0.8, 0.24, 1] }}
         >
           <Suspense fallback={<Loading />}>
             <Routes location={location}>
@@ -77,12 +87,15 @@ export default function App() {
               <Route path="/model" element={<Model />} />
               <Route path="/results" element={<Results />} />
               <Route path="/cases" element={<Cases />} />
-              <Route path="/findings" element={<Findings />} />`n              <Route path="/demo" element={<Demo />} />
+              <Route path="/findings" element={<Findings />} />
+              <Route path="/demo" element={<Demo />} />
               <Route path="*" element={<div className="page"><h1 className="page-title">Page not found</h1><p className="lede" style={{ marginTop: 12 }}><NavLink to="/">Back to the terrain</NavLink></p></div>} />
             </Routes>
           </Suspense>
+          {!overlay && <SiteFooter />}
+          <PageFx />
         </motion.main>
       </AnimatePresence>
-    </>
+    </ClickSpark>
   )
 }
