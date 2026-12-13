@@ -10,9 +10,11 @@ const Model = lazy(() => import('./pages/Model'))
 const Results = lazy(() => import('./pages/Results'))
 const Cases = lazy(() => import('./pages/Cases'))
 const Findings = lazy(() => import('./pages/Findings'))
+const Demo = lazy(() => import('./pages/Demo'))
 
 const LINKS = [
   { to: '/', label: 'Terrain' },
+  { to: '/demo', label: 'Demo' },
   { to: '/profiles', label: 'Profiles' },
   { to: '/match', label: 'Matching' },
   { to: '/model', label: 'Model' },
@@ -32,7 +34,7 @@ export function Mark({ size = 22 }: { size?: number }) {
 
 function Nav() {
   const { pathname } = useLocation()
-  const overlay = pathname === '/'
+  const overlay = pathname === '/' || pathname === '/demo'
   return (
     <header className={`nav ${overlay ? 'nav-overlay' : ''}`}>
       <NavLink to="/" className="brand">
@@ -75,8 +77,8 @@ export default function App() {
               <Route path="/model" element={<Model />} />
               <Route path="/results" element={<Results />} />
               <Route path="/cases" element={<Cases />} />
-              <Route path="/findings" element={<Findings />} />
-              <Route path="*" element={<div className="page"><h1 className="page-title">Not found</h1></div>} />
+              <Route path="/findings" element={<Findings />} />`n              <Route path="/demo" element={<Demo />} />
+              <Route path="*" element={<div className="page"><h1 className="page-title">Page not found</h1><p className="lede" style={{ marginTop: 12 }}><NavLink to="/">Back to the terrain</NavLink></p></div>} />
             </Routes>
           </Suspense>
         </motion.main>

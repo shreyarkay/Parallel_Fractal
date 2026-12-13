@@ -10,9 +10,11 @@ sparse sampling, altitude bias, drift, and all of them combined. The results are
 
 ![Terrain](docs/screenshots/home.jpg)
 
-| Matching lab | Results |
+| Live demo | Matching lab |
 |---|---|
-| ![Matching lab](docs/screenshots/match.png) | ![Results](docs/screenshots/results.png) |
+| ![Live demo](docs/screenshots/demo.jpg) | ![Matching lab](docs/screenshots/match.png) |
+| **Results** | **Findings** |
+| ![Results](docs/screenshots/results.png) | ![Findings](docs/screenshots/findings.png) |
 
 ## Headline results (test split, 3,000 queries, top-1 within 150 m)
 
@@ -34,6 +36,19 @@ sparse sampling, altitude bias, drift, and all of them combined. The results are
   against 2.6 ms for exhaustive raw-MSE search.
 
 Full tables, ablations and costs are in [docs/RESULTS.md](docs/RESULTS.md).
+
+## Alignment with the project synopsis
+
+| Synopsis objective | Where it is delivered |
+|---|---|
+| DEM-based framework on Indian elevation data with simulated trajectories | `src/process_regions.py`, `src/trajectories.py`, `src/noise.py`: Copernicus GLO-30 over coastal Karnataka and the Western Ghats, 3,000 simulated flights per split, 18 measurement conditions |
+| Lightweight 1D CNN for terrain-profile representations | `src/cnn_utils.py`: 603k parameters, 2.3 MB |
+| Contrastive learning for robustness to noise, sparse observations and terrain ambiguity | `src/train.py`: symmetric InfoNCE with hard local negatives and a false-negative mask; robustness curves, terrain tertiles and ambiguity-margin analysis in the app |
+| Compare correlation/MSE matching, a standalone 1D CNN and a contrastive 1D CNN on matching accuracy, localisation error and CPU inference time | `src/baselines.py`, `src/evaluate_cnn.py`, [docs/RESULTS.md](docs/RESULTS.md); the standalone CNN is the supervised cell-classification model |
+
+Beyond the synopsis: altitude-aware encoders, hybrid embedding + MSE re-ranking, 11 ablations, risk–coverage analysis and
+the interactive application with a live demonstration. One difference: the synopsis mentions "selected Indian regions";
+the experiments use one main region (a second, small region is used only for debugging).
 
 ## Run it
 
@@ -58,7 +73,8 @@ the terrain textures, and the frontend build. Rebuilding the frontend needs Node
 
 | Page | What it shows |
 |---|---|
-| **Terrain** | The study region in 3D (Copernicus GLO-30, 30 m) with the train/validation/test blocks. **Run a live demo** flies to an unseen test flight, corrupts its measurement, matches it live and drops a pin for every method's guess. Click anywhere to extract a profile. |
+| **Terrain** | The study region in 3D (Copernicus GLO-30, 30 m) with the train/validation/test blocks. Click anywhere to extract a profile. |
+| **Demo** | Live demonstration: an unseen test flight is picked at random, its measurement corrupted (choose clean, noise, sparse, bias, drift or everything), and every method searches the full database. Pins on the 3D terrain show each guess against the truth. Auto-tour flies a new flight every few seconds, and a scoreboard tallies the methods across the session. |
 | **Profiles** | How a measurement is formed, with live sliders for noise, bias, drift and sparsity, plus how the reference database is laid out. |
 | **Matching** | Any of the 3,000 test queries under any condition or custom noise, matched live by every method. Shows each method's similarity surface over the block, the top-5 candidates and the ambiguity margin. |
 | **Model** | Encoder architecture, both training objectives, real training curves, a UMAP of the learned embedding space, and a model card with CPU cost. |

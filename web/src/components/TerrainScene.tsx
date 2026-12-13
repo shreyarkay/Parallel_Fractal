@@ -191,19 +191,19 @@ function PinMark({ meta, hm, pin, delay }: { meta: Meta; hm: Heightmap; pin: Pin
   )
 }
 
-function CameraRig({ mode, controls, focus }: { mode: '3d' | '2d'; controls: React.RefObject<OrbitControlsImpl | null>; focus?: THREE.Vector3 | null }) {
+function CameraRig({ mode, controls, focus, zoom = 1 }: { mode: '3d' | '2d'; controls: React.RefObject<OrbitControlsImpl | null>; focus?: THREE.Vector3 | null; zoom?: number }) {
   const { camera } = useThree()
   const target = useRef<THREE.Vector3 | null>(null)
   const look = useRef<THREE.Vector3>(HOME_TARGET.clone())
   useEffect(() => {
     if (focus) {
-      target.current = focus.clone().add(new THREE.Vector3(-14, 30, 34))
+      target.current = focus.clone().add(new THREE.Vector3(-14, 30, 34).multiplyScalar(zoom))
       look.current = focus.clone()
     } else {
       target.current = mode === '2d' ? MAP_POS.clone() : HOME_POS.clone()
       look.current = mode === '2d' ? MAP_TARGET.clone() : HOME_TARGET.clone()
     }
-  }, [mode, focus])
+  }, [mode, focus, zoom])
   useFrame((_, dt) => {
     if (!target.current) return
     const k = 1 - Math.exp(-dt * (focus ? 1.8 : 3.2))
@@ -225,6 +225,7 @@ export interface TerrainSceneProps {
   onPick?: (p: { row: number; col: number }) => void
   pins?: Pin[]
   focus?: [number, number] | null
+  zoom?: number
 }
 
 export default function TerrainScene(props: TerrainSceneProps) {
@@ -283,7 +284,7 @@ export default function TerrainScene(props: TerrainSceneProps) {
         enableRotate={mode === '3d'}
         screenSpacePanning
       />
-      <CameraRig mode={mode} controls={controls} focus={focusVec} />
+      <CameraRig mode={mode} controls={controls} focus={focusVec} zoom={props.zoom} />
     </Canvas>
   )
 }

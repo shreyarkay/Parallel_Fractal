@@ -1,11 +1,11 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { getJSON, type MatchResponse, type Meta, postMatch, type QueryIndex, useMeta, useResults } from '../lib/api'
-import { HEADING_NAMES, methodColor, methodLabel } from '../lib/methods'
+import { getJSON, type Meta, type QueryIndex, useMeta, useResults } from '../lib/api'
+import { HEADING_NAMES, methodLabel } from '../lib/methods'
 import { CLASSIC, availableAlgorithms, bestOf, featured, pick } from '../lib/summary'
 import { fmtLonLat, num, pct, pxToLonLat } from '../lib/util'
 import ProfileChart from '../components/ProfileChart'
-import TerrainScene, { type Heightmap, type Pin, loadHeightmap } from '../components/TerrainScene'
+import TerrainScene, { type Heightmap, loadHeightmap } from '../components/TerrainScene'
 
 interface Picked { start: [number, number]; heading: number; profile: (number | null)[]; valid: boolean }
 
@@ -46,30 +46,6 @@ export default function Home() {
 
   useEffect(() => { if (meta) loadHeightmap(meta).then(setHm) }, [meta])
   useEffect(() => { getJSON<QueryIndex>('/api/queries?split=test').then(setQueries).catch(() => {}) }, [])
-
-  // ---------------------------------------------------------------- live demo
-  const [demo, setDemo] = useState<{ index: number; step: number; m: MatchResponse | null; condition: string } | null>(null)
-  const runDemo = async (condition = 'combined') => {
-    if (!queries) return
-    setPicked(null)
-    const index = Math.floor(Math.random() * queries.xy.length)
-    setDemo({ index, step: 0, m: null, condition })
-    try {
-      const m = await postMatch({ split: 'test', index, condition, maps: [] })
-      setDemo((d) => (d && d.index === index ? { ...d, m } : d))
-      // staged reveal: 0 fly + track, 1 measured profile, 2 pins + verdicts
-      setTimeout(() => setDemo((d) => (d && d.index === index ? { ...d, step: 1 } : d)), 1800)
-      setTimeout(() => setDemo((d) => (d && d.index === index ? { ...d, step: 2 } : d)), 3600)
-    } catch {
-      setDemo(null)
-    }
-  }
-  const demoStart = demo && queries ? ([queries.xy[demo.index][0] / 30, queries.xy[demo.index][1] / 30] as [number, number]) : null
-  const demoOrder = demo?.m ? Object.entries(demo.m.results).sort((a, b) => a[1].error_m - b[1].error_m) : []
-  const demoPins: Pin[] = demo?.m && demo.step >= 2
-    ? [{ key: 'truth', row: demo.m.true_xy[0] / 30, col: demo.m.true_xy[1] / 30, color: '#121417', size: 1.25 },
-      ...demoOrder.map(([k, r]) => ({ key: k, row: r.top[0].xy[0] / 30, col: r.top[0].xy[1] / 30, color: methodColor(k) }))]
-    : []
 
   const extract = async (start: [number, number], h: number) => {
     try {
@@ -116,18 +92,16 @@ export default function Home() {
               hm={hm}
               mode={mode}
               showBlocks
-              selected={demoStart && queries ? { start: demoStart, heading: queries.heading[demo!.index] } : picked ? { start: picked.start, heading: picked.heading } : null}
-              pins={demoPins}
-              focus={demoStart ? [demoStart[0] + 30, demoStart[1] + 30] : null}
+              selected={picked ? { start: picked.start, heading: picked.heading } : null}
               onHover={setHover}
-              onPick={(p) => { setDemo(null); extract([p.row, p.col], heading) }}
+              onPick={(p) => extract([p.row, p.col], heading)}
             />
           </Suspense>
         )}
       </div>
       <div className="home-scrim" />
 
-      <section className={`home-copy fade-in ${demo ? "demo-hidden" : ""}`}>
+      <section className="home-copy fade-in">
         <div className="coords">
           {c ? `${c.sw[1].toFixed(2)}–${c.nw[1].toFixed(2)}° N · ${c.nw[0].toFixed(2)}–${c.ne[0].toFixed(2)}° E` : ' '}
         </div>
@@ -151,50 +125,13 @@ export default function Home() {
           </p>
         )}
         <div className="home-actions">
-          <button className="btn accent" onClick={() => runDemo()} disabled={!queries || !hm}>▶ Run a live demo</button>
+          <Link to="/demo" className="btn accent">▶ Live demo</Link>
           <Link to="/match" className="btn ghost">Open the matching lab</Link>
           <Link to="/findings" className="btn ghost">Read the findings</Link>
         </div>
       </section>
 
-      {demo ? (
-        <div className="profile-dock demo-dock fade-in">
-          <div className="head">
-            <div>
-              <div className="t">Live demo · held-out flight #{demo.index}</div>
-              <div className="s">
-                {demo.step === 0 && 'Flying to an unseen test location — the true 3.8 km track is drawn on the terrain.'}
-                {demo.step === 1 && 'The altimeter measurement is corrupted: noise, missing samples, altitude bias and drift.'}
-                {demo.step === 2 && 'Every method searched 295,704 reference profiles. Pins mark each guess; black is the truth.'}
-              </div>
-            </div>
-            <button className="btn ghost small" onClick={() => setDemo(null)}>Close</button>
-          </div>
-          {demo.m && demo.step >= 1 && (
-            <ProfileChart height={120} compact animateKey={`demo-${demo.index}`} series={[
-              { key: 'c', label: 'True terrain', values: demo.m.clean, color: '#121417', width: 1.2, opacity: 0.55 },
-              { key: 'q', label: 'Measured', values: demo.m.query, color: '#f0612e', width: 1.7 },
-            ]} />
-          )}
-          {demo.m && demo.step >= 2 && (
-            <div className="demo-results">
-              {demoOrder.map(([k, r], i) => (
-                <div key={k} className="demo-row" style={{ animationDelay: `${i * 180}ms` }}>
-                  <span className="dot" style={{ background: methodColor(k) }} />
-                  <span className="name">{methodLabel(k)}</span>
-                  <span className={`mono ${r.hit ? 'hit' : 'miss'}`}>{r.hit ? 'located' : 'missed'}</span>
-                  <span className="mono err">{r.error_m < 1000 ? `${Math.round(r.error_m)} m` : `${(r.error_m / 1000).toFixed(1)} km`}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          {!demo.m && <div className="skeleton" style={{ height: 120, margin: '10px 0' }} />}
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', padding: '8px 0' }}>
-            <button className="btn ghost small" onClick={() => navigate(`/match?index=${demo.index}&condition=${demo.condition}`)}>Open in lab</button>
-            <button className="btn small" onClick={() => runDemo(demo.condition)}>Another flight</button>
-          </div>
-        </div>
-      ) : picked ? (
+      {picked ? (
         <div className="profile-dock fade-in">
           <div className="head">
             <div>

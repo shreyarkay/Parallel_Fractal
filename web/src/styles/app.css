@@ -245,3 +245,23 @@
 .home-copy { transition: opacity .5s var(--ease), transform .5s var(--ease); }
 .home-copy.demo-hidden { opacity: 0; transform: translateX(-24px); pointer-events: none; }
 .home-scrim { transition: opacity .5s; }
+
+/* ------------------------------------------------------------------ demo tab */
+.demo-panel { position: absolute; left: var(--gutter); top: calc(var(--nav-h) + 22px); width: 372px; max-height: calc(100vh - var(--nav-h) - 44px);
+  overflow-y: auto; background: rgba(255,255,255,0.94); backdrop-filter: blur(10px); border: 1px solid var(--rule); border-radius: 10px;
+  padding: 20px 20px 18px; box-shadow: var(--shadow); z-index: 3; }
+.demo-title { font-size: 28px; font-weight: 600; letter-spacing: -0.03em; margin-top: 4px; }
+.scen { display: flex; flex-wrap: wrap; gap: 6px; }
+.scen button { border: 1px solid var(--rule); background: #fff; border-radius: 16px; padding: 4px 11px; font-size: 12.5px; cursor: pointer; color: var(--ink-2); }
+.scen button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.board { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.board-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.board-row { display: grid; grid-template-columns: 1fr 64px 40px 52px; gap: 8px; align-items: center; font-size: 12px; padding: 4px 0; }
+.board-row .name { display: flex; align-items: center; gap: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board-row .name i { width: 8px; height: 8px; border-radius: 4px; flex: none; }
+.board-row.star .name { font-weight: 600; }
+.board-row .bar { height: 6px; background: var(--paper-2); border-radius: 3px; overflow: hidden; }
+.board-row .bar span { display: block; height: 100%; border-radius: 3px; transition: width .6s var(--ease); }
+.board-row .mono { text-align: right; font-size: 11.5px; }
+.demo-page .demo-dock { left: auto; right: var(--gutter); }
+@media (max-width: 900px) { .demo-panel { width: auto; right: var(--gutter); max-height: 46vh; } }
