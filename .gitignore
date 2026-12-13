@@ -15,3 +15,6 @@ results/embeddings/
 
 # Local pre-change snapshots (kept on disk, not published)
 backups/
+
+# Showcase video output (frames are several GB)
+brag-output/

@@ -191,8 +191,8 @@ function PinMark({ meta, hm, pin, delay }: { meta: Meta; hm: Heightmap; pin: Pin
   )
 }
 
-function CameraRig({ mode, controls, focus, zoom = 1 }: { mode: '3d' | '2d'; controls: React.RefObject<OrbitControlsImpl | null>; focus?: THREE.Vector3 | null; zoom?: number }) {
-  const { camera } = useThree()
+function CameraRig({ meta, hm, mode, controls, focus, zoom = 1 }: { meta: Meta; hm: Heightmap; mode: '3d' | '2d'; controls: React.RefObject<OrbitControlsImpl | null>; focus?: THREE.Vector3 | null; zoom?: number }) {
+  const { camera, scene } = useThree()
   const target = useRef<THREE.Vector3 | null>(null)
   const look = useRef<THREE.Vector3>(HOME_TARGET.clone())
   useEffect(() => {
@@ -205,6 +205,12 @@ function CameraRig({ mode, controls, focus, zoom = 1 }: { mode: '3d' | '2d'; con
     }
   }, [mode, focus, zoom])
   useFrame((_, dt) => {
+    // optional external driver (used to record the showcase video); inert in normal use
+    const drv = (window as unknown as { __terrainDriver?: (c: object) => void }).__terrainDriver
+    if (drv) {
+      drv({ camera, scene, controls: controls.current, THREE, at: (r: number, c: number, lift = 0) => worldOf(meta, r, c, sampleHeight(meta, hm, r, c) + lift) })
+      return
+    }
     if (!target.current) return
     const k = 1 - Math.exp(-dt * (focus ? 1.8 : 3.2))
     camera.position.lerp(target.current, k)
@@ -280,11 +286,11 @@ export default function TerrainScene(props: TerrainSceneProps) {
         maxDistance={240}
         maxPolarAngle={Math.PI * 0.46}
         autoRotate={!interacted && mode === '3d' && !focus}
-        autoRotateSpeed={0.18}
+        autoRotateSpeed={0.55}
         enableRotate={mode === '3d'}
         screenSpacePanning
       />
-      <CameraRig mode={mode} controls={controls} focus={focusVec} zoom={props.zoom} />
+      <CameraRig meta={meta} hm={hm} mode={mode} controls={controls} focus={focusVec} zoom={props.zoom} />
     </Canvas>
   )
 }
