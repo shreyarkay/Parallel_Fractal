@@ -1,4 +1,4 @@
-import{B as e,C as t,E as n,I as r,J as i,K as a,L as o,N as s,Qt as c,U as l,W as u,X as d,_ as f,a as p,c as m,d as h,f as g,j as _,m as v,nn as y,tn as b,x,y as S,z as C}from"./index-BjxSCNt8.js";import{t as w}from"./LineChart-CfpcyJSh.js";var T=y(b(),1),E=c();function D({params:e}){let t=[{name:`Input`,sub:`2 × 64`,c:2,l:64,note:`demeaned amplitude
+import{B as e,C as t,E as n,I as r,J as i,K as a,L as o,N as s,Qt as c,U as l,W as u,X as d,_ as f,a as p,c as m,d as h,f as g,j as _,m as v,nn as y,tn as b,x,y as S,z as C}from"./index-5QDsrnAR.js";import{t as w}from"./LineChart-BRLO-GhK.js";var T=y(b(),1),E=c();function D({params:e}){let t=[{name:`Input`,sub:`2 × 64`,c:2,l:64,note:`demeaned amplitude
 + relief shape`},{name:`Stem`,sub:`32 × 64`,c:32,l:64,note:`conv k7`},{name:`Stage 1`,sub:`64 × 32`,c:64,l:32,note:`stride-2 conv
 + residual`},{name:`Stage 2`,sub:`128 × 16`,c:128,l:16,note:`stride-2 conv
 + residual`},{name:`Stage 3`,sub:`128 × 8`,c:128,l:8,note:`stride-2 conv

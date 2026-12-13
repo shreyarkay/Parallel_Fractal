@@ -33,7 +33,7 @@ function tintSea(s: { vertexShader: string; fragmentShader: string }) {
         float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
         float mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
         float sea = 1.0 - smoothstep(0.0005, 0.004, vH);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.64, 0.85), sea * 0.85);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.68, 0.78, 0.86), sea * 0.9);
       }`)
 }
 
@@ -397,7 +397,7 @@ function TerrainScene(props: TerrainSceneProps) {
       onPointerDown={() => setInteracted(true)}
     >
       <PerformanceMonitor onDecline={() => setDpr(1)} />
-      <fog attach="fog" args={['#dbe9f6', 170, 360]} />
+      <fog attach="fog" args={['#eef3f7', 170, 360]} />
       <hemisphereLight args={['#ffffff', '#b8b3a6', 1.25]} />
       <directionalLight position={[-60, 80, -40]} intensity={1.5} />
       <Terrain meta={meta} hm={hm} onHover={props.onHover} onPick={props.onPick} />
