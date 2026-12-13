@@ -1,0 +1,7 @@
+{
+  "name": "contrastive_alt",
+  "best_val_top1_mean": 0.8792500000000001,
+  "best_step": 8000,
+  "train_time_s": 879.7517029999981,
+  "n_params": 603552
+}

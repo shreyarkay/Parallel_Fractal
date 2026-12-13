@@ -1,0 +1,7 @@
+{
+  "name": "abl_sup_cell250",
+  "best_val_top1_mean": 0.83475,
+  "best_step": 15000,
+  "train_time_s": 1317.0241736999997,
+  "n_params": 603328
+}

@@ -1,0 +1,7 @@
+{
+  "name": "abl_emb128",
+  "best_val_top1_mean": 0.8265,
+  "best_step": 14000,
+  "train_time_s": 492.5071601999989,
+  "n_params": 619776
+}

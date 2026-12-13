@@ -1,0 +1,7 @@
+{
+  "name": "abl_aug_noise_only",
+  "best_val_top1_mean": 0.8032499999999999,
+  "best_step": 14000,
+  "train_time_s": 459.5476578000016,
+  "n_params": 603328
+}

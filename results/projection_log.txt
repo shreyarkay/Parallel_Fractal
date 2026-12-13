@@ -1,0 +1,17 @@
+.\.venv\Scripts\python.exe : .venv\Lib\site-packages\umap\umap_.py:4160: 
+FutureWarning: compatibility_layout was not set, so UMAP is using the legacy (0.5.x) nearest-neighbor, initialization 
+and layout pipeline. In a future release the default will change to compatibility_layout=False, which uses recursive 
+initialization and the Adam optimizer and produces different embeddings. Set compatibility_layout=True to keep the 
+current behavior and silence this warning, or compatibility_layout=False (or optimizer='adam') to adopt the new 
+behavior now.
+At line:1 char:833
++ ... bl_log.txt; .\.venv\Scripts\python.exe -u src\embedding_projection.py ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (W:\CSEMinorProj...w behavior now.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  self.fit(X, y, ensure_all_finite, **kwargs)
+.venv\Lib\site-packages\umap\umap_.py:3099: UserWarning: n_jobs value -1 
+overridden to 1 by setting random_state. Use no seed for parallelism.
+  warn(
+wrote results\embedding_projection.json (6000 points)

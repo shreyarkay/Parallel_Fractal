@@ -1,0 +1,7 @@
+{
+  "name": "abl_feat_shape",
+  "best_val_top1_mean": 0.81475,
+  "best_step": 12000,
+  "train_time_s": 510.71172320000187,
+  "n_params": 603104
+}

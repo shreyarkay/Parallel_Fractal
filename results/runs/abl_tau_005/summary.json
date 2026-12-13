@@ -1,0 +1,7 @@
+{
+  "name": "abl_tau_005",
+  "best_val_top1_mean": 0.8665,
+  "best_step": 11000,
+  "train_time_s": 509.41605210000125,
+  "n_params": 603328
+}

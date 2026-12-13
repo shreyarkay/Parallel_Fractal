@@ -1,0 +1,7 @@
+{
+  "name": "abl_emb32",
+  "best_val_top1_mean": 0.8215000000000001,
+  "best_step": 15000,
+  "train_time_s": 510.86378070000137,
+  "n_params": 595104
+}

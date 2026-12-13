@@ -1,0 +1,17 @@
+# Environments
+.venv/
+node_modules/
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Large regenerable artifacts (rebuild with src/trajectories.py, src/build_assets.py)
+data/processed/region2_dataset.npz
+results/embeddings/
+
+# Frontend build output
+
+# Local pre-change snapshots (kept on disk, not published)
+backups/

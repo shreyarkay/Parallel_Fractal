@@ -1,0 +1,7 @@
+{
+  "name": "abl_random_batch",
+  "best_val_top1_mean": 0.82675,
+  "best_step": 14000,
+  "train_time_s": 801.7950528000001,
+  "n_params": 603328
+}

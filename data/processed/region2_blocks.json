@@ -1,0 +1,110 @@
+[
+  {
+    "row": 1656,
+    "col": 828,
+    "valid": 1.0,
+    "roughness": 2.959773063659668,
+    "split": "train",
+    "id": "region2_b00",
+    "split_version": "candidate_d_v1"
+  },
+  {
+    "row": 2484,
+    "col": 828,
+    "valid": 1.0,
+    "roughness": 3.301767110824585,
+    "split": "val",
+    "id": "region2_b01",
+    "split_version": "candidate_d_v1"
+  },
+  {
+    "row": 828,
+    "col": 1656,
+    "valid": 1.0,
+    "roughness": 4.083977699279785,
+    "split": "test",
+    "id": "region2_b02",
+    "split_version": "candidate_d_v1"
+  },
+  {
+    "row": 0,
+    "col": 2484,
+    "valid": 0.9990734693877551,
+    "roughness": 4.228437423706055,
+    "split": "train",
+    "id": "region2_b03",
+    "split_version": "candidate_d_v1"
+  },
+  {
+    "row": 0,
+    "col": 1656,
+    "valid": 0.9975326530612245,
+    "roughness": 4.242065906524658,
+    "split": "train",
+    "id": "region2_b04",
+    "split_version": "candidate_d_v1"
+  },
+  {
+    "row": 828,
+    "col": 828,
+    "valid": 1.0,
+    "roughness": 4.380111217498779,
+    "split": "test",
+    "id": "region2_b05",
+    "split_version": "candidate_d_v1"
+  },
+  {
+    "row": 828,
+    "col": 2484,
+    "valid": 1.0,
+    "roughness": 4.792543888092041,
+    "split": "val",
+    "id": "region2_b06",
+    "split_version": "candidate_d_v1"
+  },
+  {
+    "row": 2484,
+    "col": 1656,
+    "valid": 1.0,
+    "roughness": 5.880604267120361,
+    "split": "train",
+    "id": "region2_b07",
+    "split_version": "candidate_d_v1"
+  },
+  {
+    "row": 0,
+    "col": 828,
+    "valid": 0.9971428571428571,
+    "roughness": 6.905675888061523,
+    "split": "train",
+    "id": "region2_b08",
+    "split_version": "candidate_d_v1"
+  },
+  {
+    "row": 1656,
+    "col": 2484,
+    "valid": 1.0,
+    "roughness": 6.9190144538879395,
+    "split": "test",
+    "id": "region2_b09",
+    "split_version": "candidate_d_v1"
+  },
+  {
+    "row": 1656,
+    "col": 1656,
+    "valid": 1.0,
+    "roughness": 8.118348121643066,
+    "split": "val",
+    "id": "region2_b10",
+    "split_version": "candidate_d_v1"
+  },
+  {
+    "row": 2484,
+    "col": 2484,
+    "valid": 1.0,
+    "roughness": 9.18858528137207,
+    "split": "train",
+    "id": "region2_b11",
+    "split_version": "candidate_d_v1"
+  }
+]

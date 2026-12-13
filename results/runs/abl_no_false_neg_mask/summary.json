@@ -1,0 +1,7 @@
+{
+  "name": "abl_no_false_neg_mask",
+  "best_val_top1_mean": 0.8275,
+  "best_step": 13000,
+  "train_time_s": 723.9564680000003,
+  "n_params": 603328
+}

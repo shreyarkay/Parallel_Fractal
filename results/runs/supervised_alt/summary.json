@@ -1,0 +1,7 @@
+{
+  "name": "supervised_alt",
+  "best_val_top1_mean": 0.82575,
+  "best_step": 2000,
+  "train_time_s": 829.5128965000004,
+  "n_params": 603552
+}

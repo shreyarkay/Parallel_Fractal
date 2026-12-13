@@ -1,0 +1,7 @@
+{
+  "name": "supervised",
+  "best_val_top1_mean": 0.80525,
+  "best_step": 15000,
+  "train_time_s": 679.141601700001,
+  "n_params": 603328
+}

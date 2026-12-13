@@ -1,0 +1,7 @@
+{
+  "name": "contrastive",
+  "best_val_top1_mean": 0.829,
+  "best_step": 13000,
+  "train_time_s": 718.514712799999,
+  "n_params": 603328
+}

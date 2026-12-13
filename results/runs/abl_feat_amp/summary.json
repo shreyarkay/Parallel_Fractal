@@ -1,0 +1,7 @@
+{
+  "name": "abl_feat_amp",
+  "best_val_top1_mean": 0.82525,
+  "best_step": 13000,
+  "train_time_s": 506.397451599998,
+  "n_params": 603104
+}

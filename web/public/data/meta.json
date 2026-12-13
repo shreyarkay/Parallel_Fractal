@@ -1,0 +1,273 @@
+{
+ "region": "Coastal Karnataka & Western Ghats, India",
+ "source": "Copernicus DEM GLO-30",
+ "crs": "EPSG:32643",
+ "resolution_m": 30.0,
+ "width": 3254,
+ "height": 3320,
+ "transform": [
+  30.0,
+  0.0,
+  456608.09765130223,
+  0.0,
+  -30.0,
+  1536738.802780989
+ ],
+ "corners_lonlat": {
+  "nw": [
+   74.59836426063225,
+   13.900320249531262
+  ],
+  "ne": [
+   75.50193317924823,
+   13.900134648786915
+  ],
+  "sw": [
+   74.59986177168318,
+   12.999719645420328
+  ],
+  "se": [
+   75.50006174039626,
+   12.999546490914748
+  ]
+ },
+ "elev_min": -1.1,
+ "elev_max": 1890.4,
+ "elev_mean": 420.5,
+ "land_fraction": 0.8789,
+ "overview": {
+  "file": "terrain.png",
+  "factor": 3,
+  "width": 1084,
+  "height": 1106
+ },
+ "heightmap": {
+  "file": "terrain_height.bin",
+  "factor": 6,
+  "width": 542,
+  "height": 553,
+  "min": 0.0,
+  "max": 1870.6336669921875
+ },
+ "ramp": [
+  [
+   0,
+   [
+    233,
+    242,
+    214
+   ]
+  ],
+  [
+   80,
+   [
+    214,
+    234,
+    190
+   ]
+  ],
+  [
+   250,
+   [
+    238,
+    232,
+    170
+   ]
+  ],
+  [
+   500,
+   [
+    248,
+    214,
+    150
+   ]
+  ],
+  [
+   800,
+   [
+    244,
+    182,
+    132
+   ]
+  ],
+  [
+   1100,
+   [
+    232,
+    146,
+    122
+   ]
+  ],
+  [
+   1400,
+   [
+    196,
+    120,
+    140
+   ]
+  ],
+  [
+   1700,
+   [
+    160,
+    116,
+    160
+   ]
+  ],
+  [
+   1900,
+   [
+    236,
+    230,
+    240
+   ]
+  ]
+ ],
+ "water": [
+  226,
+  236,
+  252
+ ],
+ "profile": {
+  "samples": 64,
+  "spacing_m": 60.0,
+  "headings": 8,
+  "db_stride_m": 120.0,
+  "margin_px": 128
+ },
+ "tolerance_m": 150.0,
+ "blocks": [
+  {
+   "id": "region2_b00",
+   "split": "train",
+   "row": 1656,
+   "col": 828,
+   "size": 700,
+   "roughness": 2.96,
+   "elev_min": 1.5,
+   "elev_max": 317.5,
+   "elev_mean": 49.2
+  },
+  {
+   "id": "region2_b01",
+   "split": "val",
+   "row": 2484,
+   "col": 828,
+   "size": 700,
+   "roughness": 3.302,
+   "elev_min": 2.0,
+   "elev_max": 250.6,
+   "elev_mean": 68.4
+  },
+  {
+   "id": "region2_b02",
+   "split": "test",
+   "row": 828,
+   "col": 1656,
+   "size": 700,
+   "roughness": 4.084,
+   "elev_min": 90.5,
+   "elev_max": 974.5,
+   "elev_mean": 640.7
+  },
+  {
+   "id": "region2_b03",
+   "split": "train",
+   "row": 0,
+   "col": 2484,
+   "size": 700,
+   "roughness": 4.228,
+   "elev_min": 586.0,
+   "elev_max": 1013.0,
+   "elev_mean": 688.6
+  },
+  {
+   "id": "region2_b04",
+   "split": "train",
+   "row": 0,
+   "col": 1656,
+   "size": 700,
+   "roughness": 4.242,
+   "elev_min": 556.6,
+   "elev_max": 969.5,
+   "elev_mean": 656.5
+  },
+  {
+   "id": "region2_b05",
+   "split": "test",
+   "row": 828,
+   "col": 828,
+   "size": 700,
+   "roughness": 4.38,
+   "elev_min": 1.2,
+   "elev_max": 786.9,
+   "elev_mean": 88.2
+  },
+  {
+   "id": "region2_b06",
+   "split": "val",
+   "row": 828,
+   "col": 2484,
+   "size": 700,
+   "roughness": 4.793,
+   "elev_min": 594.5,
+   "elev_max": 1105.8,
+   "elev_mean": 715.5
+  },
+  {
+   "id": "region2_b07",
+   "split": "train",
+   "row": 2484,
+   "col": 1656,
+   "size": 700,
+   "roughness": 5.881,
+   "elev_min": 51.4,
+   "elev_max": 1787.6,
+   "elev_mean": 345.6
+  },
+  {
+   "id": "region2_b08",
+   "split": "train",
+   "row": 0,
+   "col": 828,
+   "size": 700,
+   "roughness": 6.906,
+   "elev_min": 21.0,
+   "elev_max": 1336.5,
+   "elev_mean": 434.2
+  },
+  {
+   "id": "region2_b09",
+   "split": "test",
+   "row": 1656,
+   "col": 2484,
+   "size": 700,
+   "roughness": 6.919,
+   "elev_min": 618.5,
+   "elev_max": 1653.5,
+   "elev_mean": 855.3
+  },
+  {
+   "id": "region2_b10",
+   "split": "val",
+   "row": 1656,
+   "col": 1656,
+   "size": 700,
+   "roughness": 8.118,
+   "elev_min": 50.3,
+   "elev_max": 1475.7,
+   "elev_mean": 681.7
+  },
+  {
+   "id": "region2_b11",
+   "split": "train",
+   "row": 2484,
+   "col": 2484,
+   "size": 700,
+   "roughness": 9.189,
+   "elev_min": 91.5,
+   "elev_max": 1715.1,
+   "elev_mean": 676.7
+  }
+ ]
+}

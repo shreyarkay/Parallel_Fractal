@@ -1,0 +1,289 @@
+import { OrbitControls } from '@react-three/drei'
+import { Canvas, type ThreeEvent, useFrame, useLoader, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
+import type { Meta } from '../lib/api'
+
+export const EXAG = 3.2 // vertical exaggeration
+const HOME_POS = new THREE.Vector3(-30, 92, 118)
+const HOME_TARGET = new THREE.Vector3(-26, -4, 4)
+const MAP_POS = new THREE.Vector3(-16, 150, 0.001)
+const MAP_TARGET = new THREE.Vector3(-16, 0, 0)
+
+export interface Heightmap { w: number; h: number; data: Float32Array; max: number }
+
+export async function loadHeightmap(meta: Meta): Promise<Heightmap> {
+  const buf = await (await fetch(`/data/${meta.heightmap.file}`)).arrayBuffer()
+  const u = new Uint16Array(buf)
+  const data = new Float32Array(u.length)
+  for (let i = 0; i < u.length; i++) data[i] = (u[i] / 65535) * meta.heightmap.max
+  return { w: meta.heightmap.width, h: meta.heightmap.height, data, max: meta.heightmap.max }
+}
+
+/** Raster (row, col) in 30 m pixels -> world coordinates (km, x east, z south). */
+export function worldOf(meta: Meta, row: number, col: number, elev = 0): THREE.Vector3 {
+  const wkm = (meta.width * meta.resolution_m) / 1000
+  const hkm = (meta.height * meta.resolution_m) / 1000
+  return new THREE.Vector3((col / meta.width - 0.5) * wkm, (elev / 1000) * EXAG, (row / meta.height - 0.5) * hkm)
+}
+
+export function sampleHeight(meta: Meta, hm: Heightmap, row: number, col: number): number {
+  const f = meta.heightmap.factor
+  const r = Math.min(hm.h - 1.001, Math.max(0, row / f - 0.5))
+  const c = Math.min(hm.w - 1.001, Math.max(0, col / f - 0.5))
+  const r0 = Math.floor(r)
+  const c0 = Math.floor(c)
+  const fr = r - r0
+  const fc = c - c0
+  const at = (i: number, j: number) => hm.data[i * hm.w + j]
+  return at(r0, c0) * (1 - fr) * (1 - fc) + at(r0, c0 + 1) * (1 - fr) * fc + at(r0 + 1, c0) * fr * (1 - fc) + at(r0 + 1, c0 + 1) * fr * fc
+}
+
+function Terrain({ meta, hm, onHover, onPick }: {
+  meta: Meta; hm: Heightmap
+  onHover?: (p: { row: number; col: number; elev: number } | null) => void
+  onPick?: (p: { row: number; col: number }) => void
+}) {
+  const tex = useLoader(THREE.TextureLoader, `/data/${meta.overview.file}`)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 8
+  const geom = useMemo(() => {
+    const wkm = (meta.width * meta.resolution_m) / 1000
+    const hkm = (meta.height * meta.resolution_m) / 1000
+    const g = new THREE.PlaneGeometry(wkm, hkm, hm.w - 1, hm.h - 1)
+    const pos = g.attributes.position as THREE.BufferAttribute
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, (hm.data[i] / 1000) * EXAG)
+    g.computeVertexNormals()
+    g.rotateX(-Math.PI / 2)
+    return g
+  }, [meta, hm])
+  const toPx = (p: THREE.Vector3) => {
+    const wkm = (meta.width * meta.resolution_m) / 1000
+    const hkm = (meta.height * meta.resolution_m) / 1000
+    return { row: (p.z / hkm + 0.5) * meta.height, col: (p.x / wkm + 0.5) * meta.width }
+  }
+  const down = useRef<{ x: number; y: number } | null>(null)
+  return (
+    <mesh
+      geometry={geom}
+      onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+        const { row, col } = toPx(e.point)
+        onHover?.({ row, col, elev: sampleHeight(meta, hm, row, col) })
+      }}
+      onPointerOut={() => onHover?.(null)}
+      onPointerDown={(e) => { down.current = { x: e.clientX, y: e.clientY } }}
+      onPointerUp={(e: ThreeEvent<PointerEvent>) => {
+        const d = down.current
+        if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) onPick?.(toPx(e.point))
+        down.current = null
+      }}
+    >
+      <meshStandardMaterial map={tex} roughness={0.95} metalness={0} />
+    </mesh>
+  )
+}
+
+function Drape({ meta, hm, path, color, width = 2, lift = 0.08, opacity = 1, progress = 1 }: {
+  meta: Meta; hm: Heightmap; path: [number, number][]; color: string; width?: number; lift?: number; opacity?: number; progress?: number
+}) {
+  const line = useMemo(() => {
+    const pts: THREE.Vector3[] = []
+    for (let i = 0; i < path.length - 1; i++) {
+      const [r0, c0] = path[i]
+      const [r1, c1] = path[i + 1]
+      const steps = Math.max(1, Math.ceil(Math.hypot(r1 - r0, c1 - c0) / 6))
+      for (let s = 0; s <= steps; s++) {
+        const r = r0 + ((r1 - r0) * s) / steps
+        const c = c0 + ((c1 - c0) * s) / steps
+        const v = worldOf(meta, r, c, sampleHeight(meta, hm, r, c))
+        v.y += lift
+        pts.push(v)
+      }
+    }
+    const g = new THREE.BufferGeometry().setFromPoints(pts)
+    const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity, linewidth: width, depthTest: true })
+    return { obj: new THREE.Line(g, mat), n: pts.length }
+  }, [meta, hm, path, color, width, opacity, lift])
+  useEffect(() => { line.obj.geometry.setDrawRange(0, Math.max(2, Math.round(line.n * progress))) }, [line, progress])
+  return <primitive object={line.obj} />
+}
+
+function ProfileRibbon({ meta, hm, start, heading, progress }: {
+  meta: Meta; hm: Heightmap; start: [number, number]; heading: number; progress: number
+}) {
+  const geom = useMemo(() => {
+    const th = (heading * Math.PI) / 4
+    const sp = meta.profile.spacing_m / meta.resolution_m
+    const top: THREE.Vector3[] = []
+    for (let i = 0; i < meta.profile.samples; i++) {
+      const r = start[0] + i * sp * Math.sin(th)
+      const c = start[1] + i * sp * Math.cos(th)
+      top.push(worldOf(meta, r, c, sampleHeight(meta, hm, r, c)))
+    }
+    const verts: number[] = []
+    const idx: number[] = []
+    top.forEach((p, i) => {
+      verts.push(p.x, p.y + 0.05, p.z, p.x, p.y + 1.6, p.z)
+      if (i > 0) {
+        const a = (i - 1) * 2
+        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+      }
+    })
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3))
+    const alpha: number[] = []
+    top.forEach(() => alpha.push(0.55, 0))
+    g.setAttribute('alpha', new THREE.Float32BufferAttribute(alpha, 1))
+    g.setIndex(idx)
+    return { g, top }
+  }, [meta, hm, start, heading])
+  const mat = useMemo(() => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { color: { value: new THREE.Color('#f0612e') } },
+    vertexShader: 'attribute float alpha; varying float vA; void main(){ vA = alpha; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: 'uniform vec3 color; varying float vA; void main(){ gl_FragColor = vec4(color, vA); }',
+  }), [])
+  useEffect(() => { geom.g.setDrawRange(0, Math.max(0, Math.round((meta.profile.samples - 1) * progress)) * 6) }, [geom, progress, meta])
+  const line = useMemo(() => {
+    const g = new THREE.BufferGeometry().setFromPoints(geom.top.map((p) => p.clone().setY(p.y + 0.06)))
+    return new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#f0612e' }))
+  }, [geom])
+  useEffect(() => { line.geometry.setDrawRange(0, Math.max(2, Math.round(meta.profile.samples * progress))) }, [line, progress, meta])
+  return (
+    <group>
+      <mesh geometry={geom.g} material={mat} />
+      <primitive object={line} />
+    </group>
+  )
+}
+
+export interface Pin { key: string; row: number; col: number; color: string; size?: number }
+
+/** A map pin standing on the terrain: thin stem and a ball head, dropping in when it appears. */
+function PinMark({ meta, hm, pin, delay }: { meta: Meta; hm: Heightmap; pin: Pin; delay: number }) {
+  const ref = useRef<THREE.Group>(null)
+  const t0 = useRef(performance.now() + delay)
+  const base = useMemo(() => worldOf(meta, pin.row, pin.col, sampleHeight(meta, hm, pin.row, pin.col)), [meta, hm, pin.row, pin.col])
+  const s = pin.size ?? 1
+  useFrame(() => {
+    if (!ref.current) return
+    const p = Math.max(0, Math.min(1, (performance.now() - t0.current) / 650))
+    const e = p === 0 ? 0 : 1 - Math.pow(2, -10 * p) * Math.cos(p * 9)  // springy drop
+    ref.current.scale.set(1, Math.max(0.001, e), 1)
+    ref.current.visible = p > 0
+  })
+  return (
+    <group ref={ref} position={base}>
+      <mesh position={[0, 2.2 * s, 0]}>
+        <cylinderGeometry args={[0.06 * s, 0.06 * s, 4.4 * s, 6]} />
+        <meshBasicMaterial color={pin.color} />
+      </mesh>
+      <mesh position={[0, 4.6 * s, 0]}>
+        <sphereGeometry args={[0.55 * s, 20, 14]} />
+        <meshStandardMaterial color={pin.color} roughness={0.35} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.08, 0]}>
+        <ringGeometry args={[0.35 * s, 0.6 * s, 28]} />
+        <meshBasicMaterial color={pin.color} transparent opacity={0.6} />
+      </mesh>
+    </group>
+  )
+}
+
+function CameraRig({ mode, controls, focus }: { mode: '3d' | '2d'; controls: React.RefObject<OrbitControlsImpl | null>; focus?: THREE.Vector3 | null }) {
+  const { camera } = useThree()
+  const target = useRef<THREE.Vector3 | null>(null)
+  const look = useRef<THREE.Vector3>(HOME_TARGET.clone())
+  useEffect(() => {
+    if (focus) {
+      target.current = focus.clone().add(new THREE.Vector3(-14, 30, 34))
+      look.current = focus.clone()
+    } else {
+      target.current = mode === '2d' ? MAP_POS.clone() : HOME_POS.clone()
+      look.current = mode === '2d' ? MAP_TARGET.clone() : HOME_TARGET.clone()
+    }
+  }, [mode, focus])
+  useFrame((_, dt) => {
+    if (!target.current) return
+    const k = 1 - Math.exp(-dt * (focus ? 1.8 : 3.2))
+    camera.position.lerp(target.current, k)
+    controls.current?.target.lerp(look.current, k)
+    controls.current?.update()
+    if (camera.position.distanceTo(target.current) < 0.05) target.current = null
+  })
+  return null
+}
+
+export interface TerrainSceneProps {
+  meta: Meta
+  hm: Heightmap
+  mode: '3d' | '2d'
+  showBlocks: boolean
+  selected?: { start: [number, number]; heading: number } | null
+  onHover?: (p: { row: number; col: number; elev: number } | null) => void
+  onPick?: (p: { row: number; col: number }) => void
+  pins?: Pin[]
+  focus?: [number, number] | null
+}
+
+export default function TerrainScene(props: TerrainSceneProps) {
+  const { meta, hm, mode, showBlocks, selected, pins, focus } = props
+  const controls = useRef<OrbitControlsImpl>(null)
+  const [interacted, setInteracted] = useState(false)
+  const focusVec = useMemo(() => (focus ? worldOf(meta, focus[0], focus[1], sampleHeight(meta, hm, focus[0], focus[1])) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [meta, hm, focus?.[0], focus?.[1]])
+  const [progress, setProgress] = useState(1)
+  useEffect(() => {
+    if (!selected) return
+    setProgress(0)
+    const t0 = performance.now()
+    let raf = 0
+    const tick = () => {
+      const p = Math.min(1, (performance.now() - t0) / 900)
+      setProgress(1 - Math.pow(1 - p, 3))
+      if (p < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [selected])
+  const splitColor = { train: '#9aa39b', val: '#e0a21a', test: '#2a45c9' } as const
+  return (
+    <Canvas
+      camera={{ position: HOME_POS.toArray(), fov: 30, near: 0.5, far: 900 }}
+      dpr={[1, 2]}
+      gl={{ antialias: true, alpha: true }}
+      onPointerDown={() => setInteracted(true)}
+    >
+      <fog attach="fog" args={['#ffffff', 170, 360]} />
+      <hemisphereLight args={['#ffffff', '#b8b3a6', 1.25]} />
+      <directionalLight position={[-60, 80, -40]} intensity={1.5} />
+      <Terrain meta={meta} hm={hm} onHover={props.onHover} onPick={props.onPick} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+        <planeGeometry args={[(meta.width * meta.resolution_m) / 1000 + 400, (meta.height * meta.resolution_m) / 1000 + 400]} />
+        <meshBasicMaterial color="#dfe5e2" transparent opacity={0.0} />
+      </mesh>
+      {showBlocks && meta.blocks.map((b) => {
+        const s = b.size
+        const path: [number, number][] = [[b.row, b.col], [b.row, b.col + s], [b.row + s, b.col + s], [b.row + s, b.col], [b.row, b.col]]
+        return <Drape key={b.id} meta={meta} hm={hm} path={path} color={splitColor[b.split]} lift={0.12} opacity={0.95} />
+      })}
+      {selected && <ProfileRibbon meta={meta} hm={hm} start={selected.start} heading={selected.heading} progress={progress} />}
+      {pins?.map((p, i) => <PinMark key={p.key} meta={meta} hm={hm} pin={p} delay={i * 180} />)}
+      <OrbitControls
+        ref={controls}
+        enableDamping
+        dampingFactor={0.08}
+        minDistance={25}
+        maxDistance={240}
+        maxPolarAngle={Math.PI * 0.46}
+        autoRotate={!interacted && mode === '3d' && !focus}
+        autoRotateSpeed={0.18}
+        enableRotate={mode === '3d'}
+        screenSpacePanning
+      />
+      <CameraRig mode={mode} controls={controls} focus={focusVec} />
+    </Canvas>
+  )
+}
