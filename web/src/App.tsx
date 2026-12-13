@@ -7,13 +7,15 @@ import './styles/app.css'
 const Demo = lazy(() => import('./pages/Demo'))
 const HowItWorks = lazy(() => import('./pages/HowItWorks'))
 const Results = lazy(() => import('./pages/SimpleResults'))
+const Idea = lazy(() => import('./pages/Idea'))
 
 // The simplified site: four tabs. The full research dashboard is kept at the git tag dashboard-full.
 const LINKS = [
   { to: '/', label: 'Terrain' },
   { to: '/demo', label: 'Live demo' },
-  { to: '/how', label: 'The idea' },
+  { to: '/how', label: 'How it works' },
   { to: '/results', label: 'Results' },
+  { to: '/idea', label: 'The idea' },
 ]
 export function Mark({ size = 22 }: { size?: number }) {
   return (
@@ -67,6 +69,7 @@ export default function App() {
               <Route path="/demo" element={<Demo />} />
               <Route path="/how" element={<HowItWorks />} />
               <Route path="/results" element={<Results />} />
+              <Route path="/idea" element={<Idea />} />
               <Route path="*" element={<div className="page"><h1 className="page-title">Page not found</h1><p className="lede" style={{ marginTop: 12 }}><NavLink to="/">Back to the terrain</NavLink></p></div>} />
             </Routes>
           </Suspense>

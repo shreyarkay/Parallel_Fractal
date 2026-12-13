@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import ProfileChart from '../components/ProfileChart'
 import TerrainScene, { type Heightmap, type Pin, loadHeightmap } from '../components/TerrainScene'
 import { getJSON, type MatchResponse, postMatch, type QueryIndex, useMeta } from '../lib/api'
@@ -9,7 +10,7 @@ import { fmtLonLat, pxToLonLat } from '../lib/util'
 const SCENARIOS = SIMPLE_CONDITIONS
 const STEP_MS = [0, 1800, 3600] // fly + measure · damaged reading + search · answer
 
-interface Flight { index: number; condition: string; m: MatchResponse | null; step: number; error?: string }
+interface Flight { id: number; index: number; condition: string; m: MatchResponse | null; step: number; error?: string }
 type Tally = Record<string, { hits: number; n: number; err: number[] }>
 
 const fmtErr = (e: number) => (e < 1000 ? `${Math.round(e)} m` : `${(e / 1000).toFixed(1)} km`)
@@ -46,11 +47,11 @@ export default function Demo() {
     const id = ++seq.current
     const condition = scenario
     setOverview(false)
-    setFlight({ index, condition, m: null, step: 0 })
+    setFlight({ id, index, condition, m: null, step: 0 })
     try {
       const m = await postMatch({ split: 'test', index, condition, maps: [] })
       if (id !== seq.current) return
-      setFlight({ index, condition, m, step: 0 })
+      setFlight({ id, index, condition, m, step: 0 })
       timers.current.push(window.setTimeout(() => id === seq.current && setFlight((f) => f && { ...f, step: 1 }), STEP_MS[1]))
       timers.current.push(window.setTimeout(() => {
         if (id !== seq.current) return
@@ -65,7 +66,7 @@ export default function Demo() {
         })
       }, STEP_MS[2]))
     } catch (e) {
-      if (id === seq.current) setFlight({ index, condition, m: null, step: 0, error: e instanceof Error ? e.message : 'request failed' })
+      if (id === seq.current) setFlight({ id, index, condition, m: null, step: 0, error: e instanceof Error ? e.message : 'request failed' })
     }
   }, [queries, chosen, scenario])
 
@@ -99,9 +100,10 @@ export default function Demo() {
     const rs = pins.map((p) => p.row), cs = pins.map((p) => p.col)
     const [r0, r1, c0, c1] = [Math.min(...rs), Math.max(...rs), Math.min(...cs), Math.max(...cs)]
     const spanKm = (Math.max(r1 - r0, c1 - c0) * 30) / 1000
-    return { focus: [(r0 + r1) / 2, (c0 + c1) / 2] as [number, number], zoom: Math.min(3.6, Math.max(1, spanKm / 9)) }
+    return { focus: [(r0 + r1) / 2, (c0 + c1) / 2] as [number, number], zoom: Math.min(3.6, Math.max(0.65, spanKm / 9)) }
   }, [overview, spot?.[0], spot?.[1], pins]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const planeProp = useMemo(() => (flight && spot && flight.step < 2 ? { start: spot, heading, key: String(flight.id) } : null), [flight?.id, flight?.step, spot?.[0], spot?.[1], heading]) // eslint-disable-line react-hooks/exhaustive-deps
   const flights = Math.max(0, ...Object.values(tally).map((t) => t.n))
   const scen = SCENARIOS.find((s) => s.key === scenario)!
   const stage = !flight ? -1 : flight.error ? -1 : !m ? 0 : flight.step
@@ -113,7 +115,7 @@ export default function Demo() {
         {meta && hm && (
           <Suspense fallback={null}>
             <TerrainScene meta={meta} hm={hm} mode="3d" showBlocks selected={selected}
-              pins={pins} focus={frame.focus} zoom={frame.zoom} onPick={onPick} />
+              pins={pins} focus={frame.focus} zoom={frame.zoom} onPick={onPick} plane={planeProp} />
           </Suspense>
         )}
       </div>
@@ -193,7 +195,9 @@ export default function Demo() {
                   </div>
                 ))}
               </div>
-              <div className="dnote">Found = guess within 150 m of the real position.</div>
+              <div className="dnote">Found = guess within 150 m of the real position. Why not 0 m? The map stores one reference profile every 120 m,
+                so even a perfect match can be up to 85 m away.</div>
+              <Link className="dlink" to={`/results?cond=${flight.condition}`}>How does this do over all 3,000 test flights? See the results →</Link>
               {flights > 1 && (
                 <div className="dscore">
                   <b>After {flights} flights:</b>{' '}

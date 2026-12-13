@@ -264,6 +264,53 @@ function PinMark({ meta, hm, pin, delay }: { meta: Meta; hm: Heightmap; pin: Pin
   )
 }
 
+/** A small aircraft that flies the profile line at constant altitude, with a radar beam down to the ground. */
+function Plane({ meta, hm, start, heading }: { meta: Meta; hm: Heightmap; start: [number, number]; heading: number }) {
+  const path = useMemo(() => {
+    const th = (heading * Math.PI) / 4
+    const sp = meta.profile.spacing_m / meta.resolution_m
+    const pts: THREE.Vector3[] = []
+    for (let i = 0; i < meta.profile.samples; i++) {
+      const r = start[0] + i * sp * Math.sin(th)
+      const c = start[1] + i * sp * Math.cos(th)
+      pts.push(worldOf(meta, r, c, sampleHeight(meta, hm, r, c)))
+    }
+    return { ground: pts, alt: Math.max(...pts.map((p) => p.y)) + 4 }
+  }, [meta, hm, start, heading])
+  const body = useRef<THREE.Group>(null)
+  const beam = useRef<THREE.Mesh>(null)
+  const t0 = useRef(performance.now())
+  useFrame(() => {
+    const g = body.current, b = beam.current
+    if (!g || !b) return
+    const n = path.ground.length
+    // fly the line in 1.7 s, then carry on a little past its end
+    const p = Math.min(1.25, (performance.now() - t0.current) / 1700)
+    const f = Math.min(n - 1, p * (n - 1))
+    const i = Math.min(n - 2, Math.floor(f)), k = f - i
+    const a = path.ground[i], c = path.ground[i + 1]
+    const over = Math.max(0, p - 1) * (n - 1)
+    const x = a.x + (c.x - a.x) * (k + over), z = a.z + (c.z - a.z) * (k + over)
+    const gy = a.y + (c.y - a.y) * Math.min(1, k)
+    g.position.set(x, path.alt, z)
+    g.lookAt(x + (c.x - a.x), path.alt, z + (c.z - a.z))
+    b.visible = p <= 1
+    b.scale.set(1, Math.max(0.01, path.alt - gy), 1)
+    b.position.set(x, (path.alt + gy) / 2, z)
+  })
+  return (
+    <group>
+      <group ref={body} scale={0.9}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.16, 0.1, 2.2, 10]} /><meshStandardMaterial color="#1b1f2a" /></mesh>
+        <mesh position={[0, 0, 0.15]}><boxGeometry args={[2.4, 0.06, 0.5]} /><meshStandardMaterial color="#2a45c9" /></mesh>
+        <mesh position={[0, 0.02, -0.95]}><boxGeometry args={[0.9, 0.05, 0.28]} /><meshStandardMaterial color="#2a45c9" /></mesh>
+        <mesh position={[0, 0.25, -0.95]}><boxGeometry args={[0.05, 0.45, 0.3]} /><meshStandardMaterial color="#1b1f2a" /></mesh>
+      </group>
+      <mesh ref={beam}><cylinderGeometry args={[0.05, 0.05, 1, 6]} /><meshBasicMaterial color="#f0612e" transparent opacity={0.7} /></mesh>
+    </group>
+  )
+}
+
 function CameraRig({ meta, hm, mode, controls, focus, zoom = 1 }: { meta: Meta; hm: Heightmap; mode: '3d' | '2d'; controls: React.RefObject<OrbitControlsImpl | null>; focus?: THREE.Vector3 | null; zoom?: number }) {
   const { camera, scene } = useThree()
   const target = useRef<THREE.Vector3 | null>(null)
@@ -313,6 +360,7 @@ export interface TerrainSceneProps {
   pins?: Pin[]
   focus?: [number, number] | null
   zoom?: number
+  plane?: { start: [number, number]; heading: number; key: string } | null
 }
 
 function TerrainScene(props: TerrainSceneProps) {
@@ -343,12 +391,13 @@ function TerrainScene(props: TerrainSceneProps) {
         return <Drape key={b.id} meta={meta} hm={hm} path={path} color={splitColor[b.split]} lift={0.12} opacity={0.95} />
       })}
       {selected && <ProfileRibbon key={selKey} meta={meta} hm={hm} start={selected.start} heading={selected.heading} />}
+      {props.plane && <Plane key={props.plane.key} meta={meta} hm={hm} start={props.plane.start} heading={props.plane.heading} />}
       {pins?.map((p, i) => <PinMark key={p.key} meta={meta} hm={hm} pin={p} delay={i * 180} />)}
       <OrbitControls
         ref={controls}
         enableDamping
         dampingFactor={0.08}
-        minDistance={25}
+        minDistance={12}
         maxDistance={240}
         maxPolarAngle={Math.PI * 0.46}
         autoRotate={!interacted && mode === '3d' && !focus}

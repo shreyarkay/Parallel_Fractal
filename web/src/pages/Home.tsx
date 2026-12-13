@@ -1,5 +1,4 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { getJSON, type Meta, useMeta, useResults } from '../lib/api'
 import { HEADING_NAMES } from '../lib/methods'
 import { CLASSIC, bestOf, featured, pick } from '../lib/summary'
@@ -113,10 +112,6 @@ export default function Home() {
             <strong>{pct(headline.classic.top1_accuracy)}</strong>.
           </p>
         )}
-        <div className="home-actions">
-          <Link to="/demo" className="btn accent">▶ Live demo</Link>
-          <Link to="/how" className="btn ghost">The idea</Link>
-        </div>
       </section>
 
       {picked ? (

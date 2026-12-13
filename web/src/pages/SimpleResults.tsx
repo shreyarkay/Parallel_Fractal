@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ChartFrame } from '../components/chart'
 import LineChart from '../components/LineChart'
-import { useResults } from '../lib/api'
+import { type Predictions, useJSON, useResults } from '../lib/api'
 import { methodColor } from '../lib/methods'
 import { OURS, SIMPLE_CONDITIONS, SIMPLE_METHODS } from '../lib/simple'
 import { CLASSIC, bestOf, pick } from '../lib/summary'
@@ -10,7 +10,7 @@ import { CLASSIC, bestOf, pick } from '../lib/summary'
 const pc = (v?: number) => (v == null ? '–' : `${(v * 100).toFixed(1)}%`)
 
 /** Grouped bars: one group per sensor condition, one bar per method. Hover a group to read the numbers. */
-function Bars({ groups, get, height = 360 }: { groups: { key: string; label: string; note?: string }[]; get: (g: string, method: string) => number | undefined; height?: number }) {
+function Bars({ groups, get, height = 360, mark }: { groups: { key: string; label: string; note?: string }[]; get: (g: string, method: string) => number | undefined; height?: number; mark?: string | null }) {
   const [hover, setHover] = useState<string | null>(null)
   return (
     <ChartFrame height={height}>
@@ -31,7 +31,7 @@ function Bars({ groups, get, height = 360 }: { groups: { key: string; label: str
             {groups.map((c, gi) => {
               const gx = m.l + gi * gw
               const x0 = gx + (gw - bw * SIMPLE_METHODS.length) / 2
-              const on = hover === c.key
+              const on = hover === c.key || mark === c.key
               return (
                 <g key={c.key} onMouseEnter={() => setHover(c.key)}>
                   <rect x={gx} y={m.t} width={gw} height={ih} fill={on ? 'rgba(18,20,23,0.04)' : 'transparent'} />
@@ -62,6 +62,15 @@ export default function SimpleResults() {
   const ours = (c: string) => pick(rows, 'test', c, OURS)
   const classic = (c: string) => bestOf(rows, 'test', c, CLASSIC)
   const comb = ours('combined'), combC = classic('combined')
+  const [params] = useSearchParams()
+  const cond = params.get('cond')
+  const condInfo = SIMPLE_CONDITIONS.find((c) => c.key === cond)
+  const chartRef = useRef<HTMLElement>(null)
+  useEffect(() => { if (condInfo && rows.length) chartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, [condInfo, rows.length])
+  const preds = useJSON<Predictions>('/api/predictions?split=test&condition=combined')
+  const DIST = [50, 100, 150, 250, 500, 1000, 2500, 5000, 10000]
+  const dfmt = (d: number) => (d < 1000 ? `${d} m` : `${d / 1000} km`)
+  const run = pick(rows, 'test', 'clean', OURS)
 
   return (
     <div className="page results-simple">
@@ -84,13 +93,24 @@ export default function SimpleResults() {
             <div className="k">found by the best classical method, same flights</div>
           </div>
           <div className="big-stat">
+            <div className="v">{pc(comb.top5_accuracy)}</div>
+            <div className="k">right place is among our model's top 5 guesses</div>
+          </div>
+          <div className="big-stat">
             <div className="v">{Math.round(comb.median_localization_error_m)} m</div>
             <div className="k">typical error of our model (median), messy sensor</div>
           </div>
         </div>
       )}
 
-      <section className="section">
+      <section className="section" ref={chartRef} style={{ scrollMarginTop: 80 }}>
+        {condInfo && pick(rows, 'test', cond!, OURS) && (
+          <div className="from-demo">
+            <b>From the live demo: {condInfo.label.toLowerCase()}.</b> Over all 3,000 test flights with this sensor problem, our model found{' '}
+            <b>{Math.round(pick(rows, 'test', cond!, OURS)!.top1_accuracy * 3000).toLocaleString()}</b> ({pc(pick(rows, 'test', cond!, OURS)!.top1_accuracy)}),
+            the best classical method {Math.round((classic(cond!)?.top1_accuracy ?? 0) * 3000).toLocaleString()} ({pc(classic(cond!)?.top1_accuracy)}). It is highlighted below.
+          </div>
+        )}
         <div className="section-head">
           <h2 className="section-title">Flights found, for each kind of sensor problem</h2>
           <p>Each bar is the % of the 3,000 test flights that method found. Higher is better.</p>
@@ -101,7 +121,7 @@ export default function SimpleResults() {
               <span className="muted" style={{ marginLeft: 4 }}>({m.kind})</span></span>
           ))}
         </div>
-        {rows.length ? <Bars groups={SIMPLE_CONDITIONS} get={(c, k) => pick(rows, 'test', c, k)?.top1_accuracy} /> : <div className="skeleton" style={{ height: 360 }} />}
+        {rows.length ? <Bars groups={SIMPLE_CONDITIONS} mark={cond} get={(c, k) => pick(rows, 'test', c, k)?.top1_accuracy} /> : <div className="skeleton" style={{ height: 360 }} />}
         {comb && combC && (
           <p className="read-note"><b>How to read it:</b> under <b>Everything at once</b>, the purple bar (our model) is{' '}
             {Math.round(comb.top1_accuracy * 100)}, so it found about {Math.round(comb.top1_accuracy * 3000).toLocaleString()} of the 3,000
@@ -195,10 +215,36 @@ export default function SimpleResults() {
           )}
         </section>
       )}
-      <div style={{ display: 'flex', gap: 10, marginTop: 36 }}>
-        <Link to="/demo" className="btn accent">▶ Watch it live</Link>
-        <Link to="/how" className="btn ghost">The idea</Link>
-      </div>
-    </div>
+      {preds.data && (
+        <section className="section">
+          <div className="section-head">
+            <h2 className="section-title">How close are the guesses?</h2>
+            <p>With every problem at once: the share of the 3,000 flights whose guess was within each distance.</p>
+          </div>
+          <div className="legend" style={{ marginBottom: 10 }}>
+            {SIMPLE_METHODS.map((m) => <span key={m.key} className="key"><span className="swatch" style={{ background: methodColor(m.key) }} />{m.name}</span>)}
+          </div>
+          <LineChart height={300} xType="log" xTicks={DIST} xFormat={dfmt} yDomain={[0, 1]}
+            series={SIMPLE_METHODS.filter((mm) => preds.data![mm.key]).map((mm) => ({
+              key: mm.key, label: mm.name, color: methodColor(mm.key), emphasis: mm.key === OURS,
+              points: DIST.map((d) => [d, preds.data![mm.key].err.filter((e) => e <= d).length / preds.data![mm.key].err.length] as [number, number]),
+            }))} />
+          <p className="read-note">How to read it: at <b>1 km</b>, our model has{' '}
+            {pc(preds.data[OURS].err.filter((e) => e <= 1000).length / preds.data[OURS].err.length)} of flights within 1 km of the truth. When it
+            misses, it is usually off by a long way (a look-alike place elsewhere), not by a few hundred metres.</p>
+        </section>
+      )}
+
+      {run && (
+        <section className="section">
+          <h2 className="section-title" style={{ marginBottom: 16 }}>What it takes to run</h2>
+          <div className="run-facts">
+            <div><div className="v">{run.checkpoint_mb?.toFixed(1)} MB</div><div className="k">model file</div></div>
+            <div><div className="v">{Math.round(run.db_index_mb ?? 0)} MB</div><div className="k">map database (295,704 fingerprints)</div></div>
+            <div><div className="v">{Math.round(run.db_prep_time_s)} s</div><div className="k">to build the database, once</div></div>
+            <div><div className="v">{Math.round(run.single_query_latency_ms ?? 0)} ms</div><div className="k">to locate one aircraft on a CPU</div></div>
+          </div>
+        </section>
+      )}    </div>
   )
 }
