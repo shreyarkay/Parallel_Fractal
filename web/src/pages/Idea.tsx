@@ -38,10 +38,10 @@ export default function Idea() {
         <p className="block-sub">Each idea is measured on the same 3,000 test flights with every problem at once: noise, missing readings, offset and drift.</p>
         <div className="ladder">
           {[
-            { k: 'Best classical method', v: 75.2, c: '#8a8476', note: 'compares heights number by number' },
-            { k: 'Standard 1D CNN', v: 69.7, c: '#a7c7b0', note: 'deep learning, trained the usual way' },
-            { k: '+ contrastive training', v: 77.7, c: '#6a9f7f', note: 'learns from damaged copies (idea 1)' },
-            { k: '+ altitude hint', v: 84.7, c: '#1f5c42', note: 'our final model (idea 2)' },
+            { k: 'Best classical method', v: 75.2, c: '#a3896a', note: 'compares heights number by number' },
+            { k: 'Standard 1D CNN', v: 69.7, c: '#86b9ee', note: 'deep learning, trained the usual way' },
+            { k: '+ contrastive training', v: 77.7, c: '#5b8fc7', note: 'learns from damaged copies (idea 1)' },
+            { k: '+ altitude hint', v: 84.7, c: '#3a6b9f', note: 'our final model (idea 2)' },
           ].map((r) => (
             <div key={r.k} className="rung">
               <div className="rk"><b>{r.k}</b><span>{r.note}</span></div>

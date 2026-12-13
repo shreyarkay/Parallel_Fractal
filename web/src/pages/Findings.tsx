@@ -91,8 +91,8 @@ export default function Findings() {
         )}
         {sig20 && (
           <Finding n={3} stat={pct(sig20.top1_flat)} statLabel="flat-terrain queries located at σ 20 m (raw MSE)"
-            bars={[{ label: 'Flat third', value: sig20.top1_flat, color: '#d6b56d' }, { label: 'Moderate', value: sig20.top1_moderate, color: '#bdb5a6' },
-              { label: 'Rugged third', value: sig20.top1_rugged, color: '#5b574d' }]}
+            bars={[{ label: 'Flat third', value: sig20.top1_flat, color: '#c99a55' }, { label: 'Moderate', value: sig20.top1_moderate, color: '#dcc9a6' },
+              { label: 'Rugged third', value: sig20.top1_rugged, color: '#6e5a45' }]}
             title="Flat terrain is where terrain navigation fails">
             <p>The same method on the same noise level succeeds almost always over rugged ground and mostly fails over flat
               coastal plain, where many places look alike. Every method shows this ordering — see{' '}

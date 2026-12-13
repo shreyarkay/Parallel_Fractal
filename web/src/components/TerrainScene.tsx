@@ -33,7 +33,7 @@ function tintSea(s: { vertexShader: string; fragmentShader: string }) {
         float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
         float mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
         float sea = 1.0 - smoothstep(0.0005, 0.004, vH);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.68, 0.78, 0.86), sea * 0.9);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.79, 1.0), sea * 0.95);
       }`)
 }
 
@@ -318,8 +318,8 @@ function Plane({ meta, hm, start, heading }: { meta: Meta; hm: Heightmap; start:
     <group>
       <group ref={body} scale={0.9}>
         <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.16, 0.1, 2.2, 10]} /><meshStandardMaterial color="#2a2620" /></mesh>
-        <mesh position={[0, 0, 0.15]}><boxGeometry args={[2.4, 0.06, 0.5]} /><meshStandardMaterial color="#1f5c42" /></mesh>
-        <mesh position={[0, 0.02, -0.95]}><boxGeometry args={[0.9, 0.05, 0.28]} /><meshStandardMaterial color="#1f5c42" /></mesh>
+        <mesh position={[0, 0, 0.15]}><boxGeometry args={[2.4, 0.06, 0.5]} /><meshStandardMaterial color="#3a6b9f" /></mesh>
+        <mesh position={[0, 0.02, -0.95]}><boxGeometry args={[0.9, 0.05, 0.28]} /><meshStandardMaterial color="#3a6b9f" /></mesh>
         <mesh position={[0, 0.25, -0.95]}><boxGeometry args={[0.05, 0.45, 0.3]} /><meshStandardMaterial color="#2a2620" /></mesh>
       </group>
       <mesh ref={beam}><cylinderGeometry args={[0.05, 0.05, 1, 6]} /><meshBasicMaterial color="#c4622d" transparent opacity={0.7} /></mesh>
@@ -388,7 +388,7 @@ function TerrainScene(props: TerrainSceneProps) {
     [meta, hm, focus?.[0], focus?.[1]])
   const [dpr, setDpr] = useState(() => Math.min(1.5, window.devicePixelRatio || 1))
   const selKey = selected ? `${selected.start[0]},${selected.start[1]},${selected.heading}` : ''
-  const splitColor = { train: '#9aa39b', val: '#e0a21a', test: '#2c5578' } as const
+  const splitColor = { train: '#9aa39b', val: '#e0a21a', test: '#3a6b9f' } as const
   return (
     <Canvas
       camera={{ position: HOME_POS.toArray(), fov: 30, near: 0.5, far: 900 }}

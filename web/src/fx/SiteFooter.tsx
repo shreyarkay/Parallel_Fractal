@@ -1,6 +1,6 @@
 import { useMeta } from '../lib/api'
 
-const SPLIT = { train: '#9aa39b', val: '#e0a21a', test: '#2c5578' } as const
+const SPLIT = { train: '#9aa39b', val: '#e0a21a', test: '#3a6b9f' } as const
 
 /** Page footer: project line, a mini map of the twelve blocks, and the data credit. */
 export default function SiteFooter() {

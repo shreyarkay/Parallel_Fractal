@@ -204,7 +204,7 @@ export default function Match() {
             </span>
             <span className="key">
               <span className="muted">similarity percentile</span>
-              <span style={{ width: 90, height: 6, borderRadius: 3, background: 'linear-gradient(90deg, rgba(63,127,128,.15), #1f5c42 55%, #c4622d 90%, #e0a07a)' }} />
+              <span style={{ width: 90, height: 6, borderRadius: 3, background: 'linear-gradient(90deg, rgba(63,127,128,.15), #3a6b9f 55%, #c4622d 90%, #e0a07a)' }} />
               <span className="mono muted" style={{ fontSize: 10.5 }}>86 → 100</span>
             </span>
           </div>

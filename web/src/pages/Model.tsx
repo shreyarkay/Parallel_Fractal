@@ -64,12 +64,12 @@ function EmbeddingMap({ proj }: { proj: Projection }) {
   const blocks = useMemo(() => Array.from(new Set(proj.points.map((p) => p.block))).sort(), [proj])
   const color = useMemo(() => {
     if (colorBy === 'block') {
-      const pal = ['#1f5c42', '#c4622d', '#c4622d']
+      const pal = ['#3a6b9f', '#c4622d', '#c4622d']
       return (p: Projection['points'][number]) => pal[blocks.indexOf(p.block) % pal.length]
     }
     const vals = proj.points.map((p) => (colorBy === 'roughness' ? Math.log1p(p.roughness) : p.elev))
     const [a, b] = [d3.quantile(vals, 0.02)!, d3.quantile(vals, 0.98)!]
-    const s = d3.scaleSequential([a, b], d3.interpolateRgbBasis(['#f4f5f6', '#c9d6bf', '#4f8a6b', '#1f5c42', '#17321f']))
+    const s = d3.scaleSequential([a, b], d3.interpolateRgbBasis(['#f4f5f6', '#cfe6ff', '#5b8fc7', '#3a6b9f', '#1f3b5c']))
     return (p: Projection['points'][number]) => s(colorBy === 'roughness' ? Math.log1p(p.roughness) : p.elev)
   }, [colorBy, proj, blocks])
 
@@ -203,11 +203,11 @@ export default function Model() {
           {example && measured && (
             <div style={{ marginTop: 14 }}>
               <div className="legend" style={{ marginBottom: 2 }}>
-                <span className="key"><span className="swatch" style={{ background: '#1f5c42' }} />reference view</span>
+                <span className="key"><span className="swatch" style={{ background: '#3a6b9f' }} />reference view</span>
                 <span className="key"><span className="swatch" style={{ background: '#c4622d' }} />measured view (positive)</span>
               </div>
               <ProfileChart height={170} compact series={[
-                { key: 'a', label: 'Reference', values: example, color: '#1f5c42', width: 1.8 },
+                { key: 'a', label: 'Reference', values: example, color: '#3a6b9f', width: 1.8 },
                 { key: 'b', label: 'Measured', values: measured, color: '#c4622d', width: 1.4 },
               ]} />
             </div>

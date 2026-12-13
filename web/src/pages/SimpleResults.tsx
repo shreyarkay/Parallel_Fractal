@@ -124,7 +124,7 @@ export default function SimpleResults() {
         </div>
         {rows.length ? <Bars groups={SIMPLE_CONDITIONS} mark={cond} get={(c, k) => pick(rows, 'test', c, k)?.top1_accuracy} /> : <div className="skeleton" style={{ height: 360 }} />}
         {comb && combC && (
-          <p className="read-note"><b>How to read it:</b> under <b>Everything at once</b>, the dark green bar (our model) is{' '}
+          <p className="read-note"><b>How to read it:</b> under <b>Everything at once</b>, the dark blue bar (our model) is{' '}
             {Math.round(comb.top1_accuracy * 100)}, so it found about {Math.round(comb.top1_accuracy * 3000).toLocaleString()} of the 3,000
             flights. The best classical bar is {Math.round(combC.top1_accuracy * 100)}, about {Math.round(combC.top1_accuracy * 3000).toLocaleString()} flights.
             That is {Math.round((comb.top1_accuracy - combC.top1_accuracy) * 3000)} more aircraft found.</p>

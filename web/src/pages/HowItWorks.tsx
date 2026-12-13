@@ -51,18 +51,18 @@ function Network() {
         const x = 200 + i * 86, h = [120, 92, 64][i]
         return (
           <g key={i}>
-            <rect x={x} y={105 - h / 2} width={60} height={h} rx={10} fill="#f1f5f2" stroke="#1f5c42" strokeWidth={1.4} />
-            <line x1={x - 22} x2={x - 4} y1={105} y2={105} stroke="#c9d6bf" strokeWidth={2} />
+            <rect x={x} y={105 - h / 2} width={60} height={h} rx={10} fill="#eef6ff" stroke="#3a6b9f" strokeWidth={1.4} />
+            <line x1={x - 22} x2={x - 4} y1={105} y2={105} stroke="#cfe6ff" strokeWidth={2} />
           </g>
         )
       })}
       <text x={316} y={186} textAnchor="middle" className="nt">1D CNN</text>
       <text x={316} y={204} textAnchor="middle" className="ns">finds slopes, peaks and valleys</text>
-      <line x1={460} x2={478} y1={105} y2={105} stroke="#c9d6bf" strokeWidth={2} />
+      <line x1={460} x2={478} y1={105} y2={105} stroke="#cfe6ff" strokeWidth={2} />
       <g transform="translate(486,41)">
         {cells.map((u, i) => (
           <rect key={i} x={(i % 8) * 17} y={Math.floor(i / 8) * 17} width={14} height={14} rx={3}
-            fill={u > 0.5 ? `rgba(31,92,66,${(0.25 + (u - 0.5) * 1.5).toFixed(2)})` : `rgba(196,98,45,${(0.25 + (0.5 - u) * 1.5).toFixed(2)})`} />
+            fill={u > 0.5 ? `rgba(58,107,159,${(0.25 + (u - 0.5) * 1.5).toFixed(2)})` : `rgba(196,98,45,${(0.25 + (0.5 - u) * 1.5).toFixed(2)})`} />
         ))}
         <text x={66} y={160} textAnchor="middle" className="nt">Fingerprint</text>
         <text x={66} y={178} textAnchor="middle" className="ns">64 numbers</text>
@@ -193,11 +193,11 @@ export default function HowItWorks() {
         example && damaged ? (
           <div>
             <div className="legend" style={{ marginBottom: 4 }}>
-              <span className="key"><span className="swatch" style={{ background: '#1f5c42' }} />Clean profile from the map</span>
+              <span className="key"><span className="swatch" style={{ background: '#3a6b9f' }} />Clean profile from the map</span>
               <span className="key"><span className="swatch" style={{ background: '#c4622d' }} />Damaged copy of the same place</span>
             </div>
             <ProfileChart height={230} series={[
-              { key: 'a', label: 'Clean', values: example, color: '#1f5c42', width: 2 },
+              { key: 'a', label: 'Clean', values: example, color: '#3a6b9f', width: 2 },
               { key: 'b', label: 'Damaged copy', values: damaged, color: '#c4622d', width: 1.6 },
             ]} />
             <p className="small muted" style={{ marginTop: 6 }}>The network is taught that these two are the same place.</p>

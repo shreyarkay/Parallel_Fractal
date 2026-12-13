@@ -18,18 +18,18 @@
   --rule: #e6e8eb;
   --rule-2: #f0f1f3;
 
-  --forest: #17321f;
-  --teal: #2b6a4c;
-  --teal-2: #5d9474;
-  --sage: #c9d6bf;
+  --forest: #1f3b5c;
+  --teal: #3a6b9f;
+  --teal-2: #5b8fc7;
+  --sage: #cfe6ff;
   --copper: #c4622d;
   --sand: #d8a54a;
-  --hit: #1f8a4c;
+  --hit: #3a6b9f;
   --miss: #d23a2a;
 
   --split-train: #9aa39b;
   --split-val: #e0a21a;
-  --split-test: #2c5578;
+  --split-test: #3a6b9f;
 
   --serif: 'IBM Plex Sans', system-ui, sans-serif;
   --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -58,7 +58,7 @@ body {
   text-rendering: optimizeLegibility;
   font-feature-settings: 'kern', 'liga';
 }
-::selection { background: rgba(31, 92, 66, 0.18); }
+::selection { background: rgba(58, 107, 159, 0.18); }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
 svg text { font-family: var(--sans); }
