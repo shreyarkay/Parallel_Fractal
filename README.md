@@ -61,7 +61,10 @@ and works completely offline. The trained models are included, so there's nothin
 | **Terrain** | The study area in 3D: the Western Ghats and coastal Karnataka, from Copernicus 30 m satellite data |
 | **Live demo** | Pick a spot and a sensor problem, watch the aircraft fly it, and see where every method thinks it is |
 | **How it works** | The four steps, with live sliders that damage a real measurement |
+| **Measurement** | From terrain to a measurement: place a track on any block and see the profile and its error |
+| **The model** | The network, its training curves, the embedding space and the model card |
 | **Results** | Every method on 3,000 unseen test flights: by sensor problem, as the sensor gets worse, flat versus hilly ground, how close the guesses are, and what it takes to run |
+| **Detailed results** | All 10 methods under 14 conditions as a heatmap, test and validation splits, robustness to each disturbance |
 | **The idea** | Why this problem, and what is new, each idea with its measured gain |
 
 The full research dashboard (detailed matching lab, model internals, every method and variant) is kept at the git tag `dashboard-full`.
