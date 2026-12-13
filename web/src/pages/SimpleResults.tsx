@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import SheetMark from '../fx/SheetMark'
 import { useSearchParams } from 'react-router-dom'
 import { ChartFrame } from '../components/chart'
 import LineChart from '../components/LineChart'
-import CountUp from '../bits/CountUp'
+import CountUp from '../fx/Num'
 import { type Predictions, useJSON, useResults } from '../lib/api'
 import { methodColor } from '../lib/methods'
 import { OURS, SIMPLE_CONDITIONS, SIMPLE_METHODS } from '../lib/simple'
@@ -76,7 +75,7 @@ export default function SimpleResults() {
 
   return (
     <div className="page results-simple">
-      <header className="page-head"><SheetMark />
+      <header className="page-head">
         <h1 className="page-title">Does it <em className="serif">work?</em></h1>
         <p className="lede">
           Every method was tested on <b>3,000 flights</b> over terrain it had never seen. A flight counts as found when the guess

@@ -1,5 +1,4 @@
 import * as d3 from 'd3'
-import SheetMark from '../fx/SheetMark'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChartFrame, Tooltip } from '../components/chart'
 import LineChart, { type Series } from '../components/LineChart'
@@ -70,7 +69,7 @@ function EmbeddingMap({ proj }: { proj: Projection }) {
     }
     const vals = proj.points.map((p) => (colorBy === 'roughness' ? Math.log1p(p.roughness) : p.elev))
     const [a, b] = [d3.quantile(vals, 0.02)!, d3.quantile(vals, 0.98)!]
-    const s = d3.scaleSequential([a, b], d3.interpolateRgbBasis(['#eef3f8', '#c9d6bf', '#4f8a6b', '#1f5c42', '#17321f']))
+    const s = d3.scaleSequential([a, b], d3.interpolateRgbBasis(['#f4f5f6', '#c9d6bf', '#4f8a6b', '#1f5c42', '#17321f']))
     return (p: Projection['points'][number]) => s(colorBy === 'roughness' ? Math.log1p(p.roughness) : p.elev)
   }, [colorBy, proj, blocks])
 
@@ -182,7 +181,7 @@ export default function Model() {
 
   return (
     <div className="page">
-      <header className="page-head"><SheetMark />
+      <header className="page-head">
         <h1 className="page-title">Learning a terrain <em className="serif">fingerprint</em></h1>
         <p className="lede">
           A small 1D convolutional network maps each 64-sample profile to a 64-dimensional unit vector. Matching becomes a

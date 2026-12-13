@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import SheetMark from '../fx/SheetMark'
 import ProfileChart from '../components/ProfileChart'
 import { getJSON, useMeta } from '../lib/api'
 import { HEADING_NAMES } from '../lib/methods'
@@ -52,7 +51,7 @@ function Network() {
         const x = 200 + i * 86, h = [120, 92, 64][i]
         return (
           <g key={i}>
-            <rect x={x} y={105 - h / 2} width={60} height={h} rx={10} fill="#e8f1ec" stroke="#1f5c42" strokeWidth={1.4} />
+            <rect x={x} y={105 - h / 2} width={60} height={h} rx={10} fill="#f1f5f2" stroke="#1f5c42" strokeWidth={1.4} />
             <line x1={x - 22} x2={x - 4} y1={105} y2={105} stroke="#c9d6bf" strokeWidth={2} />
           </g>
         )
@@ -124,7 +123,7 @@ export default function HowItWorks() {
 
   return (
     <div className="page how">
-      <header className="page-head"><SheetMark />
+      <header className="page-head">
         <h1 className="page-title">How it <em className="serif">works</em></h1>
         <p className="lede">Four steps take the aircraft from a few height readings to a position on the map.</p>
       </header>

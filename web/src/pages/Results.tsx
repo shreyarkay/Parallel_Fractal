@@ -1,5 +1,4 @@
 import * as d3 from 'd3'
-import SheetMark from '../fx/SheetMark'
 import { useMemo, useState } from 'react'
 import { AxisBottom, AxisLeft, ChartFrame, GridX, Tooltip } from '../components/chart'
 import LineChart, { type Series } from '../components/LineChart'
@@ -21,8 +20,8 @@ function Matrix({ rows, algs, split, metric }: { rows: ResultRow[]; algs: string
   const [tip, setTip] = useState<{ r: ResultRow; x: number; y: number } | null>(null)
   const isErr = metric === 'median_localization_error_m'
   const color = isErr
-    ? d3.scaleSequentialLog([30, 20000], (t) => d3.interpolateRgb('#1f5c42', '#eef3f8')(t))
-    : (v: number) => d3.interpolateRgbBasis(['#fafafa', '#e8f1ec', '#cfdcc4', '#7fa98a', '#2f6b4f'])(Math.pow(Math.max(0, Math.min(1, (v - 0.3) / 0.7)), 2.5))
+    ? d3.scaleSequentialLog([30, 20000], (t) => d3.interpolateRgb('#1f5c42', '#f4f5f6')(t))
+    : (v: number) => d3.interpolateRgbBasis(['#fafafa', '#f1f5f2', '#cfdcc4', '#7fa98a', '#2f6b4f'])(Math.pow(Math.max(0, Math.min(1, (v - 0.3) / 0.7)), 2.5))
   const groups = MATRIX_CONDS.map((k) => CONDITIONS.find((c) => c.key === k)!)
   return (
     <div style={{ overflowX: 'auto' }}>
@@ -240,7 +239,7 @@ export default function Results() {
 
   return (
     <div className="page">
-      <header className="page-head"><SheetMark />
+      <header className="page-head">
         <h1 className="page-title">How the methods compare</h1>
         <p className="lede">
           Every method localises the same 3,000 held-out queries against the same 295,704-profile database, under fourteen

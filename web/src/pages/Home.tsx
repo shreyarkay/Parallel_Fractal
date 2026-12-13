@@ -4,7 +4,7 @@ import { HEADING_NAMES } from '../lib/methods'
 import { CLASSIC, bestOf, featured, pick } from '../lib/summary'
 import { fmtLonLat, pct, pxToLonLat } from '../lib/util'
 import ProfileChart from '../components/ProfileChart'
-import CountUp from '../bits/CountUp'
+import CountUp from '../fx/Num'
 import TerrainScene, { type Heightmap, loadHeightmap, sampleHeight } from '../components/TerrainScene'
 
 /** A real 3.8 km strip of this terrain, redrawn every few seconds: what an aircraft flying over it would measure. */
