@@ -56,12 +56,13 @@ and works completely offline. The trained models are included, so there's nothin
 
 ## Inside the app
 
-| | |
+| Tab | What you see |
 |---|---|
 | **Terrain** | The study area in 3D: the Western Ghats and coastal Karnataka, from Copernicus 30 m satellite data |
-| **Live demo** | Click a spot (or press Fly), pick a sensor problem, and watch every method guess where the aircraft is |
-| **The idea** | Why this problem, how it works in four steps, and what is new, each idea with its measured gain |
-| **Results** | Every method on 3,000 unseen test flights, as a chart and a table, and why the test is fair |
+| **Live demo** | Pick a spot and a sensor problem, watch the aircraft fly it, and see where every method thinks it is |
+| **How it works** | The four steps, with live sliders that damage a real measurement |
+| **Results** | Every method on 3,000 unseen test flights: by sensor problem, as the sensor gets worse, flat versus hilly ground, how close the guesses are, and what it takes to run |
+| **The idea** | Why this problem, and what is new, each idea with its measured gain |
 
 The full research dashboard (detailed matching lab, model internals, every method and variant) is kept at the git tag `dashboard-full`.
 
