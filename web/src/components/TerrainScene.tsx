@@ -206,13 +206,13 @@ function ProfileRibbon({ meta, hm, start, heading }: {
   }, [meta, hm, start, heading])
   const mat = useMemo(() => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { color: { value: new THREE.Color('#f0612e') } },
+    uniforms: { color: { value: new THREE.Color('#c4622d') } },
     vertexShader: 'attribute float alpha; varying float vA; void main(){ vA = alpha; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: 'uniform vec3 color; varying float vA; void main(){ gl_FragColor = vec4(color, vA); }',
   }), [])
   const line = useMemo(() => {
     const g = new THREE.BufferGeometry().setFromPoints(geom.top.map((p) => p.clone().setY(p.y + 0.06)))
-    return new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#f0612e' }))
+    return new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#c4622d' }))
   }, [geom])
   // draw-in animation runs inside the render loop, so it never re-renders the React tree
   const t0 = useRef(0)
@@ -301,12 +301,12 @@ function Plane({ meta, hm, start, heading }: { meta: Meta; hm: Heightmap; start:
   return (
     <group>
       <group ref={body} scale={0.9}>
-        <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.16, 0.1, 2.2, 10]} /><meshStandardMaterial color="#1b1f2a" /></mesh>
-        <mesh position={[0, 0, 0.15]}><boxGeometry args={[2.4, 0.06, 0.5]} /><meshStandardMaterial color="#2a45c9" /></mesh>
-        <mesh position={[0, 0.02, -0.95]}><boxGeometry args={[0.9, 0.05, 0.28]} /><meshStandardMaterial color="#2a45c9" /></mesh>
-        <mesh position={[0, 0.25, -0.95]}><boxGeometry args={[0.05, 0.45, 0.3]} /><meshStandardMaterial color="#1b1f2a" /></mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.16, 0.1, 2.2, 10]} /><meshStandardMaterial color="#2a2620" /></mesh>
+        <mesh position={[0, 0, 0.15]}><boxGeometry args={[2.4, 0.06, 0.5]} /><meshStandardMaterial color="#1f5c42" /></mesh>
+        <mesh position={[0, 0.02, -0.95]}><boxGeometry args={[0.9, 0.05, 0.28]} /><meshStandardMaterial color="#1f5c42" /></mesh>
+        <mesh position={[0, 0.25, -0.95]}><boxGeometry args={[0.05, 0.45, 0.3]} /><meshStandardMaterial color="#2a2620" /></mesh>
       </group>
-      <mesh ref={beam}><cylinderGeometry args={[0.05, 0.05, 1, 6]} /><meshBasicMaterial color="#f0612e" transparent opacity={0.7} /></mesh>
+      <mesh ref={beam}><cylinderGeometry args={[0.05, 0.05, 1, 6]} /><meshBasicMaterial color="#c4622d" transparent opacity={0.7} /></mesh>
     </group>
   )
 }
@@ -372,7 +372,7 @@ function TerrainScene(props: TerrainSceneProps) {
     [meta, hm, focus?.[0], focus?.[1]])
   const [dpr, setDpr] = useState(() => Math.min(1.5, window.devicePixelRatio || 1))
   const selKey = selected ? `${selected.start[0]},${selected.start[1]},${selected.heading}` : ''
-  const splitColor = { train: '#9aa39b', val: '#e0a21a', test: '#2a45c9' } as const
+  const splitColor = { train: '#9aa39b', val: '#e0a21a', test: '#2c5578' } as const
   return (
     <Canvas
       camera={{ position: HOME_POS.toArray(), fov: 30, near: 0.5, far: 900 }}
@@ -381,7 +381,7 @@ function TerrainScene(props: TerrainSceneProps) {
       onPointerDown={() => setInteracted(true)}
     >
       <PerformanceMonitor onDecline={() => setDpr(1)} />
-      <fog attach="fog" args={['#ffffff', 170, 360]} />
+      <fog attach="fog" args={['#f4f8fc', 170, 360]} />
       <hemisphereLight args={['#ffffff', '#b8b3a6', 1.25]} />
       <directionalLight position={[-60, 80, -40]} intensity={1.5} />
       <Terrain meta={meta} hm={hm} onHover={props.onHover} onPick={props.onPick} />

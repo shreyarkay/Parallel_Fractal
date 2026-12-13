@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { lazy, Suspense } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { usePageMotion } from './fx/motion'
+import SiteFooter from './fx/SiteFooter'
 import Home from './pages/Home'
 import './styles/app.css'
 
@@ -58,8 +60,11 @@ function Loading() {
 
 export default function App() {
   const location = useLocation()
+  const mapPage = location.pathname === '/' || location.pathname === '/demo'
+  usePageMotion(location.pathname)
   return (
     <>
+      {!mapPage && <div className="contour-bg" aria-hidden />}
       <Nav />
       <AnimatePresence mode="wait">
         <motion.main
@@ -84,6 +89,7 @@ export default function App() {
           </Suspense>
         </motion.main>
       </AnimatePresence>
+      {!mapPage && <SiteFooter />}
     </>
   )
 }

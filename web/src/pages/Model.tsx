@@ -38,8 +38,8 @@ function Architecture({ params }: { params?: number }) {
                   {i > 0 && <path d={`M${cx - gap + ws(layers[i - 1].l) / 2 + 8},${cy} L${cx - bw / 2 - 8},${cy}`} stroke="var(--ink-4)" markerEnd="url(#arr)" />}
                   <rect x={cx - bw / 2 + 5} y={cy - bh / 2 - 5} width={bw} height={bh} rx={2} fill="none" stroke="var(--rule)" />
                   <rect x={cx - bw / 2} y={cy - bh / 2} width={bw} height={bh} rx={2}
-                    fill={last ? 'var(--teal)' : i === 0 ? '#f0612e' : 'var(--surface)'} fillOpacity={last || i === 0 ? 0.9 : 1}
-                    stroke={last ? 'var(--teal)' : i === 0 ? '#f0612e' : 'var(--ink-3)'} />
+                    fill={last ? 'var(--teal)' : i === 0 ? '#c4622d' : 'var(--surface)'} fillOpacity={last || i === 0 ? 0.9 : 1}
+                    stroke={last ? 'var(--teal)' : i === 0 ? '#c4622d' : 'var(--ink-3)'} />
                   <text x={cx} y={cy + 76} textAnchor="middle" style={{ fill: 'var(--ink)', fontSize: 12.5, fontWeight: 500 }}>{L.name}</text>
                   <text x={cx} y={cy + 92} textAnchor="middle" style={{ fill: 'var(--ink-3)', fontSize: 11, fontFamily: 'var(--mono)' }}>{L.sub}</text>
                   {L.note.split('\n').map((t, k) => (
@@ -64,12 +64,12 @@ function EmbeddingMap({ proj }: { proj: Projection }) {
   const blocks = useMemo(() => Array.from(new Set(proj.points.map((p) => p.block))).sort(), [proj])
   const color = useMemo(() => {
     if (colorBy === 'block') {
-      const pal = ['#2a45c9', '#f0612e', '#f0612e']
+      const pal = ['#1f5c42', '#c4622d', '#c4622d']
       return (p: Projection['points'][number]) => pal[blocks.indexOf(p.block) % pal.length]
     }
     const vals = proj.points.map((p) => (colorBy === 'roughness' ? Math.log1p(p.roughness) : p.elev))
     const [a, b] = [d3.quantile(vals, 0.02)!, d3.quantile(vals, 0.98)!]
-    const s = d3.scaleSequential([a, b], d3.interpolateRgbBasis(['#e6e8f2', '#b3bdee', '#5a70dc', '#2a45c9', '#0f1b3d']))
+    const s = d3.scaleSequential([a, b], d3.interpolateRgbBasis(['#eef3f8', '#c9d6bf', '#4f8a6b', '#1f5c42', '#17321f']))
     return (p: Projection['points'][number]) => s(colorBy === 'roughness' ? Math.log1p(p.roughness) : p.elev)
   }, [colorBy, proj, blocks])
 
@@ -102,7 +102,7 @@ function EmbeddingMap({ proj }: { proj: Projection }) {
               if (hover) {
                 const p = proj.points[hover.i]
                 ctx.globalAlpha = 1
-                ctx.strokeStyle = '#121417'
+                ctx.strokeStyle = '#16212b'
                 ctx.lineWidth = 1.5
                 ctx.beginPath()
                 ctx.arc(sx(p.x), sy(p.y), 6, 0, Math.PI * 2)
@@ -127,7 +127,7 @@ function EmbeddingMap({ proj }: { proj: Projection }) {
                 {(() => {
                   const x = d3.scaleLinear().domain([0, p.profile.length - 1]).range([2, 208])
                   const y = d3.scaleLinear().domain(d3.extent(p.profile) as [number, number]).range([46, 4])
-                  return <path d={d3.line<number>().x((_, i) => x(i)).y((v) => y(v))(p.profile) ?? ''} fill="none" stroke="#ffb08f" strokeWidth={1.6} />
+                  return <path d={d3.line<number>().x((_, i) => x(i)).y((v) => y(v))(p.profile) ?? ''} fill="none" stroke="#e0a07a" strokeWidth={1.6} />
                 })()}
               </svg>
               <div className="muted">roughness <span className="mono">{p.roughness.toFixed(1)} m</span> · mean <span className="mono">{Math.round(p.elev)} m</span></div>
@@ -203,12 +203,12 @@ export default function Model() {
           {example && measured && (
             <div style={{ marginTop: 14 }}>
               <div className="legend" style={{ marginBottom: 2 }}>
-                <span className="key"><span className="swatch" style={{ background: '#2a45c9' }} />reference view</span>
-                <span className="key"><span className="swatch" style={{ background: '#f0612e' }} />measured view (positive)</span>
+                <span className="key"><span className="swatch" style={{ background: '#1f5c42' }} />reference view</span>
+                <span className="key"><span className="swatch" style={{ background: '#c4622d' }} />measured view (positive)</span>
               </div>
               <ProfileChart height={170} compact series={[
-                { key: 'a', label: 'Reference', values: example, color: '#2a45c9', width: 1.8 },
-                { key: 'b', label: 'Measured', values: measured, color: '#f0612e', width: 1.4 },
+                { key: 'a', label: 'Reference', values: example, color: '#1f5c42', width: 1.8 },
+                { key: 'b', label: 'Measured', values: measured, color: '#c4622d', width: 1.4 },
               ]} />
             </div>
           )}

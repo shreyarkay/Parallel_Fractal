@@ -90,7 +90,7 @@ export default function Demo() {
   const done = !!m && flight!.step >= 2
   const selected = useMemo(() => (spot ? { start: spot, heading } : null), [spot?.[0], spot?.[1], heading]) // eslint-disable-line react-hooks/exhaustive-deps
   const pins: Pin[] = useMemo(() => done
-    ? [{ key: 'truth', row: m!.true_xy[0] / 30, col: m!.true_xy[1] / 30, color: '#121417', size: 1.25 },
+    ? [{ key: 'truth', row: m!.true_xy[0] / 30, col: m!.true_xy[1] / 30, color: '#16212b', size: 1.25 },
       ...order.map(([k, r]) => ({ key: k, row: r.top[0].xy[0] / 30, col: r.top[0].xy[1] / 30, color: methodColor(k) }))]
     : [], [done, m]) // eslint-disable-line react-hooks/exhaustive-deps
   // camera: the chosen spot, then every pin once the answer is in; "see whole map" lets go of it
@@ -175,11 +175,11 @@ export default function Demo() {
           <div className="t">What the aircraft measured</div>
           <div className="legend" style={{ margin: '4px 0 0' }}>
             <span className="key"><span className="swatch" style={{ background: '#9aa0a6' }} />Real ground</span>
-            <span className="key"><span className="swatch" style={{ background: '#f0612e' }} />Sensor reading (damaged)</span>
+            <span className="key"><span className="swatch" style={{ background: '#c4622d' }} />Sensor reading (damaged)</span>
           </div>
           <ProfileChart height={120} compact animateKey={`d-${flight.index}-${flight.condition}`} series={[
-            { key: 'c', label: 'Real ground', values: m.clean, color: '#121417', width: 1.2, opacity: 0.45 },
-            { key: 'q', label: 'Sensor reading', values: m.query, color: '#f0612e', width: 1.7 },
+            { key: 'c', label: 'Real ground', values: m.clean, color: '#16212b', width: 1.2, opacity: 0.45 },
+            { key: 'q', label: 'Sensor reading', values: m.query, color: '#c4622d', width: 1.7 },
           ]} />
           {done ? (
             <>

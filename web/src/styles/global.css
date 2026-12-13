@@ -8,28 +8,28 @@
 
 /* ------------------------------------------------------------------ tokens */
 :root {
-  --paper: #ffffff;
-  --paper-2: #f5f5f3;
-  --surface: #ffffff;
-  --ink: #121417;
-  --ink-2: #41464d;
-  --ink-3: #737880;
-  --ink-4: #a8acb2;
-  --rule: #e3e3e0;
-  --rule-2: #efefec;
+  --paper: #f4f8fc;
+  --paper-2: #e9f0f7;
+  --surface: #fbfdff;
+  --ink: #16212b;
+  --ink-2: #3b4855;
+  --ink-3: #66737f;
+  --ink-4: #a1adb8;
+  --rule: #d9e3ec;
+  --rule-2: #e6edf4;
 
-  --forest: #0f1b3d;
-  --teal: #2a45c9;
-  --teal-2: #5a70dc;
-  --sage: #b3bdee;
-  --copper: #f0612e;
-  --sand: #f2b544;
+  --forest: #17321f;
+  --teal: #2b6a4c;
+  --teal-2: #5d9474;
+  --sage: #c9d6bf;
+  --copper: #c4622d;
+  --sand: #d8a54a;
   --hit: #1f8a4c;
   --miss: #d23a2a;
 
   --split-train: #9aa39b;
   --split-val: #e0a21a;
-  --split-test: #2a45c9;
+  --split-test: #2c5578;
 
   --serif: 'IBM Plex Sans', system-ui, sans-serif;
   --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -58,7 +58,7 @@ body {
   text-rendering: optimizeLegibility;
   font-feature-settings: 'kern', 'liga';
 }
-::selection { background: rgba(42, 69, 201, 0.18); }
+::selection { background: rgba(31, 92, 66, 0.18); }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
 svg text { font-family: var(--sans); }

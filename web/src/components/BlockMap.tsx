@@ -117,9 +117,9 @@ export default function BlockMap({ block, map, markers = [], tolerance = 150, re
           if (!inside(p)) return null
           return (
             <g key={m.key}>
-              <circle cx={p[1]} cy={p[0]} r={tolPx} fill="none" stroke="#121417" strokeWidth={compact ? 3 : 1.4} strokeDasharray={compact ? '6 6' : '4 4'} opacity={0.85} />
-              {showProfileLines && m.heading != null && <path d={line(p[0], p[1], m.heading)} stroke="#121417" strokeWidth={compact ? 5 : 2.6} strokeLinecap="round" strokeDasharray={compact ? '0' : '0'} />}
-              <circle cx={p[1]} cy={p[0]} r={compact ? 8 : 5} fill="#ffffff" stroke="#121417" strokeWidth={compact ? 3.5 : 2} />
+              <circle cx={p[1]} cy={p[0]} r={tolPx} fill="none" stroke="#16212b" strokeWidth={compact ? 3 : 1.4} strokeDasharray={compact ? '6 6' : '4 4'} opacity={0.85} />
+              {showProfileLines && m.heading != null && <path d={line(p[0], p[1], m.heading)} stroke="#16212b" strokeWidth={compact ? 5 : 2.6} strokeLinecap="round" strokeDasharray={compact ? '0' : '0'} />}
+              <circle cx={p[1]} cy={p[0]} r={compact ? 8 : 5} fill="#ffffff" stroke="#16212b" strokeWidth={compact ? 3.5 : 2} />
             </g>
           )
         })}

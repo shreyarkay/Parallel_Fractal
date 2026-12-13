@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ChartFrame } from '../components/chart'
 import LineChart from '../components/LineChart'
+import CountUp from '../bits/CountUp'
 import { type Predictions, useJSON, useResults } from '../lib/api'
 import { methodColor } from '../lib/methods'
 import { OURS, SIMPLE_CONDITIONS, SIMPLE_METHODS } from '../lib/simple'
@@ -85,19 +86,19 @@ export default function SimpleResults() {
       {comb && combC && (
         <div className="big-stats">
           <div className="big-stat ours">
-            <div className="v">{pc(comb.top1_accuracy)}</div>
+            <div className="v"><CountUp to={+(comb.top1_accuracy * 100).toFixed(1)} decimals={1} suffix="%" duration={1.4} /></div>
             <div className="k">found by our contrastive CNN with a messy sensor</div>
           </div>
           <div className="big-stat">
-            <div className="v">{pc(combC.top1_accuracy)}</div>
+            <div className="v"><CountUp to={+(combC.top1_accuracy * 100).toFixed(1)} decimals={1} suffix="%" duration={1.4} /></div>
             <div className="k">found by the best classical method, same flights</div>
           </div>
           <div className="big-stat">
-            <div className="v">{pc(comb.top5_accuracy)}</div>
+            <div className="v"><CountUp to={+(comb.top5_accuracy * 100).toFixed(1)} decimals={1} suffix="%" duration={1.4} /></div>
             <div className="k">right place is among our model's top 5 guesses</div>
           </div>
           <div className="big-stat">
-            <div className="v">{Math.round(comb.median_localization_error_m)} m</div>
+            <div className="v"><CountUp to={Math.round(comb.median_localization_error_m)} suffix=" m" duration={1.4} /></div>
             <div className="k">typical error of our model (median), messy sensor</div>
           </div>
         </div>
@@ -123,7 +124,7 @@ export default function SimpleResults() {
         </div>
         {rows.length ? <Bars groups={SIMPLE_CONDITIONS} mark={cond} get={(c, k) => pick(rows, 'test', c, k)?.top1_accuracy} /> : <div className="skeleton" style={{ height: 360 }} />}
         {comb && combC && (
-          <p className="read-note"><b>How to read it:</b> under <b>Everything at once</b>, the purple bar (our model) is{' '}
+          <p className="read-note"><b>How to read it:</b> under <b>Everything at once</b>, the dark green bar (our model) is{' '}
             {Math.round(comb.top1_accuracy * 100)}, so it found about {Math.round(comb.top1_accuracy * 3000).toLocaleString()} of the 3,000
             flights. The best classical bar is {Math.round(combC.top1_accuracy * 100)}, about {Math.round(combC.top1_accuracy * 3000).toLocaleString()} flights.
             That is {Math.round((comb.top1_accuracy - combC.top1_accuracy) * 3000)} more aircraft found.</p>

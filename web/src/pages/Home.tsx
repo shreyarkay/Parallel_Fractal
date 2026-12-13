@@ -4,7 +4,37 @@ import { HEADING_NAMES } from '../lib/methods'
 import { CLASSIC, bestOf, featured, pick } from '../lib/summary'
 import { fmtLonLat, pct, pxToLonLat } from '../lib/util'
 import ProfileChart from '../components/ProfileChart'
-import TerrainScene, { type Heightmap, loadHeightmap } from '../components/TerrainScene'
+import CountUp from '../bits/CountUp'
+import TerrainScene, { type Heightmap, loadHeightmap, sampleHeight } from '../components/TerrainScene'
+
+/** A real 3.8 km strip of this terrain, redrawn every few seconds: what an aircraft flying over it would measure. */
+function GroundStrip({ meta, hm }: { meta: Meta; hm: Heightmap }) {
+  const [n, setN] = useState(0)
+  useEffect(() => { const t = window.setInterval(() => setN((k) => k + 1), 4200); return () => clearInterval(t) }, [])
+  const strip = useMemo(() => {
+    // pick a random inland start (all 64 readings above sea level), heading east
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const r = 200 + Math.random() * (meta.height - 400)
+      const c = 200 + Math.random() * (meta.width - 400)
+      const ys = Array.from({ length: 64 }, (_, i) => sampleHeight(meta, hm, r, c + i * 2))
+      if (Math.min(...ys) > 5) return { ys, at: fmtLonLat(pxToLonLat(meta, r, c)) }
+    }
+    return null
+  }, [n, meta, hm]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!strip) return null
+  const lo = Math.min(...strip.ys), hi = Math.max(...strip.ys), span = Math.max(20, hi - lo)
+  const d = strip.ys.map((v, i) => `${i ? 'L' : 'M'}${(i / 63) * 300},${54 - ((v - lo) / span) * 46}`).join(' ')
+  return (
+    <div className="ground-strip">
+      <div className="gs-head"><span>Sample measurement</span><span className="mono">{strip.at}</span></div>
+      <svg viewBox="0 0 300 60" preserveAspectRatio="none">
+        <path key={n} className="gs-fill" d={`${d} L300,60 L0,60 Z`} />
+        <path key={`l${n}`} className="gs-line" d={d} pathLength={1} />
+      </svg>
+      <div className="gs-foot"><span>64 readings · 60 m apart</span><span className="mono">{Math.round(lo)}–{Math.round(hi)} m</span></div>
+    </div>
+  )
+}
 
 interface Picked { start: [number, number]; heading: number; profile: (number | null)[]; valid: boolean }
 
@@ -101,8 +131,8 @@ export default function Home() {
         </p>
         <div className="facts">
           <div className="fact"><div className="v">98 × 100 km</div><div className="k">of real satellite terrain</div></div>
-          <div className="fact"><div className="v">3.8 km</div><div className="k">of ground measured per flight</div></div>
-          <div className="fact"><div className="v">3,000</div><div className="k">test flights never seen in training</div></div>
+          <div className="fact"><div className="v"><CountUp to={3.8} decimals={1} suffix=" km" duration={1.4} /></div><div className="k">of ground measured per flight</div></div>
+          <div className="fact"><div className="v"><CountUp to={3000} separator="," duration={1.6} /></div><div className="k">test flights never seen in training</div></div>
           <div className="fact"><div className="v">5</div><div className="k">matching methods compared</div></div>
         </div>
         {headline && (
@@ -112,6 +142,7 @@ export default function Home() {
             <strong>{pct(headline.classic.top1_accuracy)}</strong>.
           </p>
         )}
+        {meta && hm && <GroundStrip meta={meta} hm={hm} />}
       </section>
 
       {picked ? (
@@ -127,7 +158,7 @@ export default function Home() {
             </div>
           </div>
           {picked.valid ? (
-            <ProfileChart height={150} animateKey={`${picked.start}-${picked.heading}`} series={[{ key: 'p', label: 'Ground height', values: picked.profile, color: '#f0612e', fill: true, width: 1.8 }]} />
+            <ProfileChart height={150} animateKey={`${picked.start}-${picked.heading}`} series={[{ key: 'p', label: 'Ground height', values: picked.profile, color: '#c4622d', fill: true, width: 1.8 }]} />
           ) : (
             <p className="notice" style={{ margin: '14px 0 16px' }}>This line runs into the sea or off the map. Click a point further inland.</p>
           )}

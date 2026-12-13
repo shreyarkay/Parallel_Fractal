@@ -138,11 +138,11 @@ export default function Profiles() {
                     <img src={`/data/blocks/${block.id}.png`} alt="" />
                     <svg className="overlay" viewBox={`0 0 ${block.size} ${block.size}`}>
                       <rect x={m} y={m} width={block.size - 2 * m} height={block.size - 2 * m} fill="none" stroke="#ffffff" strokeOpacity={0.8} strokeDasharray="6 6" strokeWidth={1.5} />
-                      <path d={`M${start[1]},${start[0]} L${end[1]},${end[0]}`} stroke="#f0612e" strokeWidth={4} strokeLinecap="round" />
+                      <path d={`M${start[1]},${start[0]} L${end[1]},${end[0]}`} stroke="#c4622d" strokeWidth={4} strokeLinecap="round" />
                       {Array.from({ length: N }, (_, i) => (
                         <circle key={i} cx={start[1] + i * SP * Math.cos(th)} cy={start[0] + i * SP * Math.sin(th)} r={degraded?.mask[i] === false ? 1.2 : 2.1} fill="#ffffff" opacity={degraded?.mask[i] === false ? 0.5 : 1} />
                       ))}
-                      <circle cx={start[1]} cy={start[0]} r={6} fill="#f0612e" stroke="#ffffff" strokeWidth={2} />
+                      <circle cx={start[1]} cy={start[0]} r={6} fill="#c4622d" stroke="#ffffff" strokeWidth={2} />
                     </svg>
                     <div className="map-caption">{block.id.replace('region2_', 'Block ')} · {block.split}</div>
                     <div className="scalebar" style={{ width: `${(5000 / 30 / block.size) * 100}%` }}><div />5 km</div>
@@ -156,18 +156,18 @@ export default function Profiles() {
             </div>
             <div>
               <div className="legend" style={{ marginBottom: 4 }}>
-                <span className="key"><span className="swatch" style={{ background: '#121417' }} />True terrain</span>
-                <span className="key"><span className="swatch" style={{ background: '#f0612e' }} />Measured</span>
-                {p.keep < 1 && <span className="key"><span className="dot" style={{ background: '#f0612e', width: 5, height: 5 }} />kept samples</span>}
+                <span className="key"><span className="swatch" style={{ background: '#16212b' }} />True terrain</span>
+                <span className="key"><span className="swatch" style={{ background: '#c4622d' }} />Measured</span>
+                {p.keep < 1 && <span className="key"><span className="dot" style={{ background: '#c4622d', width: 5, height: 5 }} />kept samples</span>}
               </div>
               {clean && degraded ? (
                 <>
                   <ProfileChart height={300} animateKey={`${blockId}-${start}-${heading}`} series={[
-                    { key: 'clean', label: 'True terrain', values: clean, color: '#121417', width: 1.3, fill: true },
-                    { key: 'deg', label: 'Measured', values: degraded.y, color: '#f0612e', width: 1.6, mask: p.keep < 1 ? degraded.mask : undefined },
+                    { key: 'clean', label: 'True terrain', values: clean, color: '#16212b', width: 1.3, fill: true },
+                    { key: 'deg', label: 'Measured', values: degraded.y, color: '#c4622d', width: 1.6, mask: p.keep < 1 ? degraded.mask : undefined },
                   ]} />
                   <div className="chart-title" style={{ marginTop: 18 }}>Measurement residual</div>
-                  <ProfileChart height={120} compact yPad={0.3} series={[{ key: 'res', label: 'Residual', values: residual ?? [], color: '#f0612e', width: 1.3 }]} />
+                  <ProfileChart height={120} compact yPad={0.3} series={[{ key: 'res', label: 'Residual', values: residual ?? [], color: '#c4622d', width: 1.3 }]} />
                 </>
               ) : <p className="notice">This track crosses the sea or leaves the block. Place it elsewhere.</p>}
             </div>
@@ -183,8 +183,8 @@ export default function Profiles() {
                 <div key={ex.k}>
                   <div className="chart-title">{ex.k}</div>
                   <ProfileChart height={130} compact series={[
-                    { key: 'c', label: 'True', values: clean!, color: '#121417', width: 1.1, opacity: 0.6 },
-                    { key: 'd', label: ex.k, values: ex.y, color: '#f0612e', width: 1.4 },
+                    { key: 'c', label: 'True', values: clean!, color: '#16212b', width: 1.1, opacity: 0.6 },
+                    { key: 'd', label: ex.k, values: ex.y, color: '#c4622d', width: 1.4 },
                   ]} />
                 </div>
               ))}

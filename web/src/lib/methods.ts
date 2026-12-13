@@ -2,16 +2,16 @@
 export interface MethodStyle { key: string; label: string; short: string; color: string; family: 'classic' | 'learned' }
 
 export const METHODS: MethodStyle[] = [
-  { key: 'mse_raw', label: 'Raw MSE', short: 'MSE', color: '#b9b6af', family: 'classic' },
-  { key: 'mse_demean', label: 'Demeaned MSE', short: 'dMSE', color: '#7d838c', family: 'classic' },
-  { key: 'ncc', label: 'Normalised cross-correlation', short: 'NCC', color: '#d6c69c', family: 'classic' },
-  { key: 'mad_demean', label: 'Demeaned MAD', short: 'dMAD', color: '#4b4f56', family: 'classic' },
-  { key: 'cnn_supervised', label: 'Supervised CNN', short: 'CNN-S', color: '#93a6f0', family: 'learned' },
-  { key: 'cnn_contrastive', label: 'Contrastive CNN', short: 'CNN-C', color: '#2a45c9', family: 'learned' },
-  { key: 'cnn_contrastive+rerank', label: 'Contrastive CNN + re-rank', short: 'CNN-C+R', color: '#0f1b3d', family: 'learned' },
-  { key: 'cnn_supervised_alt', label: 'Supervised CNN + altitude', short: 'CNN-SA', color: '#c4b6f0', family: 'learned' },
-  { key: 'cnn_contrastive_alt', label: 'Contrastive CNN + altitude', short: 'CNN-CA', color: '#7c5cd6', family: 'learned' },
-  { key: 'cnn_contrastive_alt+rerank', label: 'Contrastive CNN + altitude + re-rank', short: 'CNN-CA+R', color: '#3a1f8a', family: 'learned' },
+  { key: 'mse_raw', label: 'Raw MSE', short: 'MSE', color: '#bdb5a6', family: 'classic' },
+  { key: 'mse_demean', label: 'Demeaned MSE', short: 'dMSE', color: '#8a8476', family: 'classic' },
+  { key: 'ncc', label: 'Normalised cross-correlation', short: 'NCC', color: '#d6b56d', family: 'classic' },
+  { key: 'mad_demean', label: 'Demeaned MAD', short: 'dMAD', color: '#5b574d', family: 'classic' },
+  { key: 'cnn_supervised', label: 'Supervised CNN', short: 'CNN-S', color: '#a7c7b0', family: 'learned' },
+  { key: 'cnn_contrastive', label: 'Contrastive CNN', short: 'CNN-C', color: '#6a9f7f', family: 'learned' },
+  { key: 'cnn_contrastive+rerank', label: 'Contrastive CNN + re-rank', short: 'CNN-C+R', color: '#4f7f8c', family: 'learned' },
+  { key: 'cnn_supervised_alt', label: 'Supervised CNN + altitude', short: 'CNN-SA', color: '#c7a27c', family: 'learned' },
+  { key: 'cnn_contrastive_alt', label: 'Contrastive CNN + altitude', short: 'CNN-CA', color: '#1f5c42', family: 'learned' },
+  { key: 'cnn_contrastive_alt+rerank', label: 'Contrastive CNN + altitude + re-rank', short: 'CNN-CA+R', color: '#8b5a3c', family: 'learned' },
 ]
 
 export const METHOD = Object.fromEntries(METHODS.map((m) => [m.key, m])) as Record<string, MethodStyle>

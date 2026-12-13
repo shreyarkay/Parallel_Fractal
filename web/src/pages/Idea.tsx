@@ -1,3 +1,4 @@
+import CountUp from '../bits/CountUp'
 // Why this problem, and what is new in our approach.
 export default function Idea() {
   return (
@@ -37,14 +38,14 @@ export default function Idea() {
         <p className="block-sub">Each idea is measured on the same 3,000 test flights with every problem at once: noise, missing readings, offset and drift.</p>
         <div className="ladder">
           {[
-            { k: 'Best classical method', v: 75.2, c: '#7d838c', note: 'compares heights number by number' },
-            { k: 'Standard 1D CNN', v: 69.7, c: '#93a6f0', note: 'deep learning, trained the usual way' },
-            { k: '+ contrastive training', v: 77.7, c: '#2a45c9', note: 'learns from damaged copies (idea 1)' },
-            { k: '+ altitude hint', v: 84.7, c: '#7c5cd6', note: 'our final model (idea 2)' },
+            { k: 'Best classical method', v: 75.2, c: '#8a8476', note: 'compares heights number by number' },
+            { k: 'Standard 1D CNN', v: 69.7, c: '#a7c7b0', note: 'deep learning, trained the usual way' },
+            { k: '+ contrastive training', v: 77.7, c: '#6a9f7f', note: 'learns from damaged copies (idea 1)' },
+            { k: '+ altitude hint', v: 84.7, c: '#1f5c42', note: 'our final model (idea 2)' },
           ].map((r) => (
             <div key={r.k} className="rung">
               <div className="rk"><b>{r.k}</b><span>{r.note}</span></div>
-              <div className="rbar"><div style={{ width: `${r.v}%`, background: r.c }} /><span>{r.v}%</span></div>
+              <div className="rbar"><div style={{ width: `${r.v}%`, background: r.c }} /><span><CountUp to={r.v} decimals={1} suffix="%" duration={1.3} /></span></div>
             </div>
           ))}
         </div>

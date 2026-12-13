@@ -85,7 +85,7 @@ export default function Match() {
       ms.push({ key: k, xy: t.xy, heading: t.heading, color: methodColor(k), kind: 'prediction' })
     })
     if (sel) ms.push({ key: selected, xy: sel.top[0].xy, heading: sel.top[0].heading, color: methodColor(selected), kind: 'prediction' })
-    ms.push({ key: 'truth', xy: data.true_xy, heading: data.true_heading, color: '#121417', kind: 'truth' })
+    ms.push({ key: 'truth', xy: data.true_xy, heading: data.true_heading, color: '#16212b', kind: 'truth' })
     return ms
   }, [data, sel, selected, order])
 
@@ -198,13 +198,13 @@ export default function Match() {
 
           <div className="legend" style={{ marginTop: 12, justifyContent: 'space-between' }}>
             <span style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-              <span className="key"><span className="dot" style={{ background: '#ffffff', border: '2px solid #121417' }} />True start &amp; track</span>
-              <span className="key"><span className="dot" style={{ border: '1.5px dashed #121417', width: 12, height: 12 }} />150 m tolerance</span>
+              <span className="key"><span className="dot" style={{ background: '#ffffff', border: '2px solid #16212b' }} />True start &amp; track</span>
+              <span className="key"><span className="dot" style={{ border: '1.5px dashed #16212b', width: 12, height: 12 }} />150 m tolerance</span>
               <span className="key"><span className="dot" style={{ background: methodColor(selected) }} />Top-1 · rings: top-2…5</span>
             </span>
             <span className="key">
               <span className="muted">similarity percentile</span>
-              <span style={{ width: 90, height: 6, borderRadius: 3, background: 'linear-gradient(90deg, rgba(63,127,128,.15), #2a45c9 55%, #f0612e 90%, #ffb08f)' }} />
+              <span style={{ width: 90, height: 6, borderRadius: 3, background: 'linear-gradient(90deg, rgba(63,127,128,.15), #1f5c42 55%, #c4622d 90%, #e0a07a)' }} />
               <span className="mono muted" style={{ fontSize: 10.5 }}>86 → 100</span>
             </span>
           </div>
@@ -213,9 +213,9 @@ export default function Match() {
             <div style={{ marginTop: 28 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                 <div className="legend">
-                  <span className="key"><span className="swatch" style={{ background: '#f0612e', height: 2 }} />Measured query</span>
+                  <span className="key"><span className="swatch" style={{ background: '#c4622d', height: 2 }} />Measured query</span>
                   <span className="key"><span className="swatch" style={{ background: methodColor(selected) }} />Top-1 reference</span>
-                  <span className="key"><span className="swatch" style={{ background: 'repeating-linear-gradient(90deg,#121417 0 4px,transparent 4px 7px)' }} />True terrain</span>
+                  <span className="key"><span className="swatch" style={{ background: 'repeating-linear-gradient(90deg,#16212b 0 4px,transparent 4px 7px)' }} />True terrain</span>
                 </div>
                 <div className="seg">
                   <button aria-pressed={!demean} onClick={() => setDemean(false)}>Absolute</button>
@@ -227,9 +227,9 @@ export default function Match() {
                 demean={demean}
                 animateKey={`${index}-${condition}-${selected}`}
                 series={[
-                  { key: 'clean', label: 'True terrain', values: data.clean, color: '#121417', dash: '4 3', width: 1.2, opacity: 0.7 },
+                  { key: 'clean', label: 'True terrain', values: data.clean, color: '#16212b', dash: '4 3', width: 1.2, opacity: 0.7 },
                   { key: 'ref', label: `${methodLabel(selected)} top-1`, values: sel.top[0].profile, color: methodColor(selected), width: 2 },
-                  { key: 'q', label: 'Measured query', values: data.query, color: '#f0612e', width: 1.6 },
+                  { key: 'q', label: 'Measured query', values: data.query, color: '#c4622d', width: 1.6 },
                 ]}
               />
             </div>
@@ -268,7 +268,7 @@ export default function Match() {
                   return (
                     <button key={k} className="minimap" aria-pressed={selected === k} onClick={() => setSelected(k)}>
                       <BlockMap block={block} map={r.map} compact showProfileLines={false} revealKey={`${index}-${condition}`}
-                        markers={[{ key: 't', xy: data.true_xy, color: '#121417', kind: 'truth' }, { key: 'p', xy: r.top[0].xy, color: methodColor(k), kind: 'prediction' }]} />
+                        markers={[{ key: 't', xy: data.true_xy, color: '#16212b', kind: 'truth' }, { key: 'p', xy: r.top[0].xy, color: methodColor(k), kind: 'prediction' }]} />
                       <span className="cap"><span>{METHODS.find((m) => m.key === k)?.short}</span><span className={`verdict ${r.hit ? 'hit' : 'miss'}`}>{r.hit ? '✓' : '×'}</span></span>
                     </button>
                   )
