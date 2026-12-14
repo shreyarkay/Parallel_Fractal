@@ -99,12 +99,16 @@ style is **"One sky"**: a minimal, editorial, canvas-first explorable explanatio
 - Only real, verified metrics (from `/api/results` and predictions). Never invent numbers.
 - Only one cross-link in the site: Live demo → Results. No links scattered elsewhere.
 - The branch `v3` on remote `fractal` is **public**. Push only with the owner's explicit OK.
+- On remote `fractal`, **only `v3` is this project.** Its `main` and `v2` branches are a different, unrelated project:
+  never push to, merge into, rebase onto, open PRs against or compare with them. TerrainMatch is kept on `v3` there on
+  purpose, rather than in a repo of its own.
 - Do not send personal information to outside services.
 
 ## Git state
 
 - Working branch `v3`, last pushed `a2325a6` (fresh README GIF + screenshots, rebuilt dist). Working tree clean at handoff.
-- Remotes: `fractal` (public repo, branch `v3`), `origin` (older repo, `main`).
+- Remotes: `fractal` (public repo; this project is **only** on branch `v3`, while `main` and `v2` there belong to another
+  project and must not be touched), `origin` (older repo, `main`).
 - Tags: `dashboard-full` (full research dashboard, pushed), `dashboard-classic`, `site-simple-8tabs` (= dd230b0, the
   8-tab site before the 2026-12 restyles; **local only**). Roll back a redesign with `git checkout <tag> -- web/src`.
 
