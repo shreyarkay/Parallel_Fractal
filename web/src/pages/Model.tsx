@@ -11,7 +11,7 @@ import { degradeProfile, num, pct } from '../lib/util'
 /** Encoder architecture, drawn to scale in channels (height) and length (width). */
 function Architecture({ params }: { params?: number }) {
   const layers = [
-    { name: 'Input', sub: '2 × 64', c: 2, l: 64, note: 'demeaned amplitude\n+ relief shape' },
+    { name: 'Input', sub: '3 × 64', c: 3, l: 64, note: 'amplitude + shape\n+ mean altitude' },
     { name: 'Stem', sub: '32 × 64', c: 32, l: 64, note: 'conv k7' },
     { name: 'Stage 1', sub: '64 × 32', c: 64, l: 32, note: 'stride-2 conv\n+ residual' },
     { name: 'Stage 2', sub: '128 × 16', c: 128, l: 16, note: 'stride-2 conv\n+ residual' },
@@ -64,7 +64,7 @@ function EmbeddingMap({ proj }: { proj: Projection }) {
   const blocks = useMemo(() => Array.from(new Set(proj.points.map((p) => p.block))).sort(), [proj])
   const color = useMemo(() => {
     if (colorBy === 'block') {
-      const pal = ['#3a6b9f', '#c4622d', '#c4622d']
+      const pal = ['#3a6b9f', '#c4622d', '#a3896a']
       return (p: Projection['points'][number]) => pal[blocks.indexOf(p.block) % pal.length]
     }
     const vals = proj.points.map((p) => (colorBy === 'roughness' ? Math.log1p(p.roughness) : p.elev))
@@ -189,7 +189,7 @@ export default function Model() {
         </p>
       </header>
 
-      <Architecture params={card('contrastive')?.n_params ?? runs?.contrastive?.summary.n_params} />
+      <Architecture params={card('contrastive_alt')?.n_params ?? runs?.contrastive_alt?.summary.n_params} />
 
       <div className="section grid-2">
         <div>

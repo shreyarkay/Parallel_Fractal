@@ -1,6 +1,6 @@
 """2-D UMAP projection of learned profile embeddings (for the Model page of the application).
 
-    python src/embedding_projection.py [--run contrastive] [--n 6000]
+    python src/embedding_projection.py [--run contrastive_alt] [--n 6000]
 
 Samples reference profiles from the test database, embeds them with a trained encoder and projects the
 embeddings to 2-D with UMAP (cosine metric). Writes results/embedding_projection.json.
@@ -26,7 +26,7 @@ except ImportError:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default="contrastive")
+    ap.add_argument("--run", default="contrastive_alt")
     ap.add_argument("--n", type=int, default=6000)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
